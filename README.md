@@ -1,6 +1,8 @@
 # Collective Image Lab
 
-<img width="800" height="500" alt="collectiveimagelabdemo800" src="https://github.com/user-attachments/assets/0eb84e1a-dcc1-441d-99d1-5bdc64c4a5a7" />
+![Collective Image Lab: opening a JSON file and arranging 2,979 images by similarity](media/collective-image-lab-3000.gif)
+
+*2,979 Christmas thumbnails from YouTube, opened from one JSON file and arranged by similarity (loading sped up).*
 
 Collective Image Lab arranges **up to 3,000 images** in your browser: by colour and layout, by what is pictured, or by hue. Load your own images or open a shared collection, zoom into the clusters, and annotate what you find. It was made for the Digital Methods Labs at King's College London, as a hands-on way into what "similarity" means to different methods.
 

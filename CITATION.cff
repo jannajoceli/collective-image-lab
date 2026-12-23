@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Collective Image Lab, please cite it as below."
+title: Collective Image Lab
+type: software
+authors:
+  - family-names: Omena
+    given-names: Janna Joceli
+    orcid: "https://orcid.org/0000-0001-8445-9502"
+    affiliation: "King's College London"
+license: MIT
+repository-code: "https://github.com/jannajoceli/collective-image-lab"
+url: "https://jannajoceli.github.io/collective-image-lab/"
+keywords:
+  - digital methods
+  - image collections
+  - visual methods
+  - t-SNE
+  - research software
+  - teaching

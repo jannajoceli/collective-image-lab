@@ -2,7 +2,9 @@
 
 <img width="800" height="500" alt="collectiveimagelabdemo800" src="https://github.com/user-attachments/assets/0eb84e1a-dcc1-441d-99d1-5bdc64c4a5a7" />
 
-Browser tool for the Digital Methods Labs, King's College London. Collective Image Lab lets students load a shared collection, add their own images, and see how a set of photos organises itself — by colour and layout, by what's actually pictured (via a small on-device content model), or by hue — as a hands-on way into what 'similarity' means to different methods. Everything runs client-side; nothing is uploaded by the page itself.
+Collective Image Lab arranges **up to 3,000 images** in your browser: by colour and layout, by what is pictured, or by hue. Load your own images or open a shared collection, zoom into the clusters, and annotate what you find. It was made for the Digital Methods Labs at King's College London, as a hands-on way into what "similarity" means to different methods.
+
+Everything runs in your browser; the page uploads nothing.
 
 Made with ♡ & ✨ by Janna Joceli Omena
 Background image: Paweł Czerwiński, Unsplash.
@@ -11,9 +13,21 @@ Background image: Paweł Czerwiński, Unsplash.
 
 If you use Collective Image Lab in your research or teaching, please cite the version used:
 
-> Omena, J. J. (2026). *Collective Image Lab* (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24206571
+> Omena, J. J. (2026). *Collective Image Lab* (Version 1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24206570
 
-This DOI identifies version 1.0.0. For a general reference to the software across versions, use https://doi.org/10.5281/zenodo.24206570.
+This DOI covers all versions and opens the latest one. Each version also has its own DOI, listed on that page (version 1.0.0: https://doi.org/10.5281/zenodo.24206571).
+
+GitHub's **Cite this repository** button (from `CITATION.cff`) gives the reference in other formats.
+
+## What's new in 1.1.0
+
+- **Up to 3,000 images** in Similarity, Content and Hue (before: 500 in Hue, 250 in Similarity and Content).
+- **JSON files:** open a whole collection from one file with the images as data URLs. [ImgNetMaker](https://jannajoceli.github.io/imgnetmaker/) makes it from a folder or a CSV of image links.
+- **Clusters stay as computed.** Images keep their t-SNE positions, overlaps included.
+- **A closer look:** zoom in until one image fills the canvas, point at an image to bring it forward, or drag images aside with **Move images**.
+- **Annotate** with circles, freehand lines and text, saved with the picture and in the layout file.
+- **Undo**, one step at a time.
+- Donating images now sits in **Collections**, where shared images are.
 
 ## Licence
 
@@ -23,6 +37,7 @@ This software licence **does not extend to contributed images or third-party mat
 
 - **Student-contributed images** in published collections are licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)**, with attribution to "5AAVC200 Digital Methods, King's College London". See [collection information](info.md).
 - **The background photograph** is credited to Paweł Czerwiński (Unsplash) and is subject to its applicable image licence.
+- **Collections gathered from platforms or websites**, where present, are not under CC BY 4.0. The Lab says so when one is opened.
 - **External libraries, pretrained models and other third-party components** remain subject to their respective licences and terms.
 
 ## URLs
@@ -31,7 +46,7 @@ This software licence **does not extend to contributed images or third-party mat
 
 - Tutorial: https://jannajoceli.github.io/collective-image-lab/tutorial.html
 
-- Video:[https://youtu.be/GIaSSKGoiKo](https://youtu.be/GIaSSKGoiKo)
+- Video: [https://youtu.be/GIaSSKGoiKo](https://youtu.be/GIaSSKGoiKo)
 
 ## Capacity
 

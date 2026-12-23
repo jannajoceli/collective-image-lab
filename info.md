@@ -12,6 +12,6 @@ removed, contact the module convenor; it is withdrawn at the next rebuild
 and its position is not reused.
 
 ## Reading the views
-Similarity arranges by visual similarity computed from colour and
-composition. Hue and Light arrange by average hue and lightness. Name
-arranges by filename. The same images, read four ways.
+Similarity arranges by colour and composition. Content arranges by what
+is pictured, as read by a small pretrained model. Hue arranges by average
+hue. The same images, read three ways.

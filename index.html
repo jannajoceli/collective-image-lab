@@ -403,8 +403,8 @@ canvas.moving.over{cursor:move}
       <div id="sourcePicker">
         <div class="zone" id="zone"><b>Drop your collection here</b>
           <div class="source-row">
-            <button class="source" id="chooseFolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2.5h10V19H3z"/></svg><b>Folder</b><span>best under 500</span></button>
-            <button class="source" id="chooseJson" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M10.5 11.5c-1 0-1 .6-1 1.300s0 1.200-.8 1.200c.8 0 .8.6.8 1.300s0 1.300 1 1.300M13.500 11.500c1 0 1 .6 1 1.300s0 1.200.8 1.200c-.8 0-.8.6-.8 1.300s0 1.300-1 1.300"/></svg><b>JSON file</b><span>best up to 3,000</span></button>
+            <button class="source" id="chooseFolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2.5h10V19H3z"/></svg><b>Folder</b></button>
+            <button class="source" id="chooseJson" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M10.5 11.5c-1 0-1 .6-1 1.300s0 1.200-.8 1.200c.8 0 .8.6.8 1.300s0 1.300 1 1.300M13.500 11.500c1 0 1 .6 1 1.300s0 1.200.8 1.200c-.8 0-.8.6-.8 1.300s0 1.300-1 1.300"/></svg><b>JSON file</b></button>
           </div>
           Drop either one, or click to choose</div>
         <p class="hint" style="margin:10px 0 8px;color:var(--ink2);font-size:12px">Large collection? Turn your folder into a JSON file with
@@ -571,7 +571,8 @@ function resize(){
   if (w === W && h === H) return;
   W = w; H = h;
   cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
-  if (items.length) fitView();
+  settled = null;
+  if (items.length && !scattered) fitView();
 }
 new ResizeObserver(resize).observe(stage);
 
@@ -678,7 +679,7 @@ async function addFiles(list){
   startReading(files.length);
   const reader = makeFolderReader();
   const made = await inParallel(files, reader.size*2, async function(f){
-    try { return await reader.read(f); }
+    try { return land(await reader.read(f)); }
     catch(e){
       report.push(fileLabel(f) + " — could not be decoded");
       console.warn(fileLabel(f), e);
@@ -696,6 +697,7 @@ const sources = [];
 
 function startReading(total){
   reading = true;
+  prepareLanding(total);
   loadProgress.hidden = false;
   loadProgress.max = total;
   loadProgress.value = 0;
@@ -714,7 +716,7 @@ function finishReading(made, report, label){
     loadState.textContent = nf(added.length) + " added · " + nf(report.length) + " skipped";
   showLoadReport(report);
   afterItemsChanged();
-  if (added.length && emptyEl.classList.contains("hide")) say("Press Run to include the new images.");
+  if (added.length) sayRun();
 }
 
 // Runs `work` over a list, several at a time, keeping the original order.
@@ -898,7 +900,7 @@ async function addJson(file){
     " images beyond the limit of " + nf(MAX_IMAGES));
   startReading(records.length);
   const made = await inParallel(records, 24, async function(record){
-    try { return await itemFromDataUrl(record); }
+    try { return land(await itemFromDataUrl(record)); }
     catch (err){ report.push(record.name + " — could not be decoded"); return null; }
   });
   finishReading(made, report, file.name);
@@ -1443,15 +1445,24 @@ function applyLayout(layout){
     worldWidth = (x1-x0)*WORLD + tileSize; worldHeight = (y1-y0)*WORLD + tileSize;
   }
   clearMoves();
+  drops = []; settled = null;
+  const from = scattered && { k:view.k, x:view.x, y:view.y };
   items.forEach(function(it, i){
-    it.placed = true;   // images appear once a method has positioned them
+    if (!pts[i]) return;
+    it.placed = true;
     const s = Math.min(tileSize/it.w, tileSize/it.h);
     it.dw = pts[i].w || it.w*s;
     it.dh = pts[i].h || it.h*s;
     it.tgt.x = rows ? pts[i].x : pts[i].x*WORLD - left;
     it.tgt.y = rows ? pts[i].y : pts[i].y*WORLD - top;
   });
+  scattered = false;
   fitView();
+  // Landed images set off from where they lie on the screen.
+  if (from) for (const it of items){
+    it.cur.x = (it.cur.x*from.k + from.x - view.x)/view.k;
+    it.cur.y = (it.cur.y*from.k + from.y - view.y)/view.k;
+  }
 }
 
 
@@ -1508,9 +1519,80 @@ function drawingOrder(){
   if (stack.length !== items.length || (items.length && stack.indexOf(items[0]) < 0)) stack = items.slice();
   return stack;
 }
+
+/* Images land on the canvas while they are being read, at random places.
+ * Those that have landed are kept as one picture, so only the few still
+ * falling are redrawn: that stays smooth with 3,000 images.               */
+let drops = [], arrived = [], settled = null, settledView = "", scattered = false;
+const FALL = 420, calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+let landSize = 76;
+function prepareLanding(total){
+  landSize = Math.max(28, Math.min(76, Math.sqrt(W*H*1.6/Math.max(1, total || 1))));
+  if (items.length) return;
+  view.k = fitK = 1; view.x = view.y = 0; clusters = false;
+}
+
+function land(it){
+  const side = landSize/view.k/growth();
+  const s = Math.min(side/it.w, side/it.h);
+  it.dw = it.w*s; it.dh = it.h*s;
+  it.cur.x = it.tgt.x = (W*(0.05 + 0.9*Math.random()) - view.x)/view.k;
+  it.cur.y = it.tgt.y = (H*(0.06 + 0.86*Math.random()) - view.y)/view.k;
+  it.placed = scattered = true;
+  arrived.push(it);
+  drops.push({ it:it, at:performance.now() + Math.random()*140 });
+  emptyEl.classList.add("hide");
+  return it;
+}
+
+function sayRun(){
+  say(document.getElementById("canvasTools").hidden ? "Press Run to arrange them." : "Press Run to include the new images.");
+}
+
+function drawLanding(){
+  const now = performance.now(), here = [view.k, view.x, view.y, W, H, dpr].join();
+  if (!settled || settledView !== here){
+    const falling = new Set(drops.map(function(d){ return d.it; }));
+    settled = settled || document.createElement("canvas");
+    settled.width = cv.width; settled.height = cv.height; settledView = here;
+    const c = settled.getContext("2d", { alpha:false });
+    c.fillStyle = "#FDFCFE"; c.fillRect(0, 0, cv.width, cv.height);
+    const late = new Set(arrived);
+    for (const it of drawingOrder().filter(function(i){ return !late.has(i); }).concat(arrived))
+      if (it.placed && !falling.has(it)) drawFalling(c, it, 1);
+  }
+  const base = settled.getContext("2d");
+  const still = [];
+  for (const d of drops){
+    if (calm.matches || now - d.at >= FALL) drawFalling(base, d.it, 1); else still.push(d);
+  }
+  drops = still;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(settled, 0, 0);
+  for (const d of drops) if (now > d.at) drawFalling(ctx, d.it, (now - d.at)/FALL);
+  lastView = "";
+}
+
+// t runs from 0 (close to the viewer, transparent) to 1 (on the canvas).
+function drawFalling(c, it, t){
+  const left = Math.pow(1 - t, 3), g = growth()*(1 + 1.6*left);
+  const w = it.dw*g, h = it.dh*g;
+  c.setTransform(dpr*view.k, 0, 0, dpr*view.k, dpr*view.x, dpr*view.y);
+  c.globalAlpha = Math.min(1, t*2.5);
+  c.drawImage(it.thumb, it.cur.x - w/2, it.cur.y - h/2 - left*40/view.k, w, h);
+  c.globalAlpha = 1;
+}
+
 function frame(){
   const again = !frame.once; frame.once = false;
-  if (reading){ again && requestAnimationFrame(frame); return; }
+  if (reading || drops.length){ drawLanding(); again && requestAnimationFrame(frame); return; }
+  settled = null;
+  if (arrived.length){   // what landed last stays in front
+    const late = new Set(arrived);
+    stack = items.filter(function(i){ return !late.has(i); }).concat(arrived.filter(function(i){ return items.indexOf(i) >= 0; }));
+    arrived = [];
+  }
   let moving = false;
   for (const it of items){
     const dx = it.tgt.x - it.cur.x, dy = it.tgt.y - it.cur.y;
@@ -1957,7 +2039,7 @@ function clearCanvas(){
   stopLayout();
   items.forEach(function(it){ URL.revokeObjectURL(it.url); if (it.fullUrl) URL.revokeObjectURL(it.fullUrl); });
   sharp.clear();
-  items.length = 0; sources.length = 0; layoutCache = {}; legendEl.textContent = "";
+  items.length = 0; drops = []; arrived = []; settled = null; scattered = false; sources.length = 0; layoutCache = {}; legendEl.textContent = "";
   loadedIds.clear();
   selectedId = null;
   renderPicker();
@@ -2209,6 +2291,7 @@ async function selectAndLoad(c){
   renderPicker();
   renderDonate();
   say('Loading "' + collectionTitle(c) + '"…');
+  prepareLanding(c.count);
   const report = [];
   let loaded = 0, seen = 0;
   const LOAD_CONCURRENCY = 24; // fetch several thumbnails in parallel instead of one at a time
@@ -2240,7 +2323,7 @@ async function selectAndLoad(c){
             report.push("Collection stopped at the " + nf(MAX_IMAGES) + "-image canvas limit.");
             break outer;
           }
-          if (r.ok){ items.push(r.item); loaded++; }
+          if (r.ok){ items.push(land(r.item)); loaded++; }
           else { report.push((r.name || "unnamed image") + " — could not be decoded"); }
         }
         await new Promise(r=>setTimeout(r,0));
@@ -2256,6 +2339,7 @@ async function selectAndLoad(c){
     if (c.rights === "collected") document.getElementById("collNote").textContent =
       "These images were collected for research and teaching. They are not under CC BY 4.0.";
     afterItemsChanged();
+    if (loaded) sayRun();
   } catch (err) {
     say('Could not load "' + collectionTitle(c) + '".');
   }

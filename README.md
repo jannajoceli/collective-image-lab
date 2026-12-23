@@ -61,8 +61,8 @@ The recommended supported capacity is **3,000 images per collection/canvas**:
   take a few minutes for large collections.
   The first use in a session also needs a network connection, to download the
   small pretrained model that reads each image's content.
-- **Lab uploads:** a folder (best under 500 images), a JSON file with the images
-  as data URLs (best up to 3,000), or single images.
+- **Lab uploads:** a folder, a JSON file with the images as data URLs (opens faster),
+  or single images, up to 3,000 in all.
 
 The JSON file can be made with [ImgNetMaker](https://jannajoceli.github.io/imgnetmaker/)
 from a folder or a CSV of image links. Any list of records in which one field

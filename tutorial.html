@@ -293,10 +293,11 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           picks files one by one. Dropped folders are read through their subfolders, and files are
           ordered by name before loading, so a numbered set stays in its own order. A progress bar
           runs while images are read; step 1 then shows the name of what you loaded and how many
-          images are on the canvas. Press <strong>Run</strong> to see them.</p>
+          images are on the canvas. Images land on the canvas in no
+          particular order; press <strong>Run</strong> to arrange them.</p>
         <h3>Large collections: use a JSON file</h3>
-        <p>A folder is best under 500 images. For more, up to 3,000, turn the collection into one
-          JSON file with <a href="https://jannajoceli.github.io/imgnetmaker/">ImgNetMaker</a>:
+        <p>A folder and a JSON file both hold up to 3,000 images. For a large collection, a JSON
+          file opens faster. Make one with <a href="https://jannajoceli.github.io/imgnetmaker/">ImgNetMaker</a>:
           start from a folder or from a CSV of image links, then press
           <strong>Download JSON file</strong>. The file holds a small copy of every image as a data
           URL, so it opens much faster than the folder and can be shared with a whole class.

@@ -147,7 +147,7 @@ main{position:fixed;top:56px;left:var(--rail);right:0;bottom:0;background:var(--
    and resize() writing that attribute would feed back into itself. */
 canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block;
   cursor:grab;touch-action:none}
-canvas.drag{cursor:grabbing}
+canvas.drag,canvas.moving.drag{cursor:grabbing!important}
 #empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   color:var(--dim);text-align:center;padding:40px;font-size:13.5px}
 #empty.hide{display:none}
@@ -158,6 +158,10 @@ canvas.drag{cursor:grabbing}
   letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);text-align:right;
   background:rgba(253,252,254,.9);padding:4px 8px;border-radius:6px}
 #legend:empty{display:none}
+#canvasTools{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+#canvasTools .on{background:var(--ink);border-color:var(--ink);color:#fff}
+canvas.over{cursor:pointer}
+canvas.moving.over{cursor:move}
 
 
 #detail{position:fixed;inset:0;z-index:40;background:rgba(23,20,66,.93);display:none;
@@ -441,6 +445,10 @@ canvas.drag{cursor:grabbing}
   <div id="dropOverlay" aria-hidden="true"><b>Drop to open</b>A folder of images or a JSON file</div>
   <div id="empty">Drop a folder or a JSON file anywhere, then press Run.</div>
   <div id="status" class="hide"></div>
+  <div id="canvasTools" hidden>
+    <button id="undoMoves" type="button" hidden>Undo moves</button>
+    <button id="moveImages" type="button" aria-pressed="false">Move images</button>
+  </div>
   <div id="legend"></div>
 </main>
 
@@ -965,8 +973,9 @@ function features(canvas){
  * between images uses each image's nearest neighbours (three times the
  * perplexity), as in van der Maaten (2014); the repulsion is exact, over all
  * pairs. Up to 67 images this is the same as comparing every pair.
- * tsnePrepare, tsneStep and spaceSimilarityLayout must not use anything
- * outside themselves: they are copied into the worker as text.             */
+ * tsnePrepare and tsneStep must not use anything outside themselves: they are
+ * copied into the worker as text. The positions are shown as computed; images
+ * may overlap, because pushing them apart would dissolve the clusters.      */
 function tsnePrepare(X, perpWanted){
   const n = X.length, dim = X[0].length;
   const perp = Math.max(2, Math.min(perpWanted || 22, Math.floor((n-1)/3)));
@@ -1107,9 +1116,7 @@ function layoutWorker(event){
       postMessage({ progress:(i+1)/TOTAL, x:Float32Array.from(S.x), y:Float32Array.from(S.y) });
     }
   }
-  postMessage({ spacing:true });
-  const raw = m.sizes.map(function(s, i){ return { x:S.x[i], y:S.y[i], w:s[0], h:s[1], index:i }; });
-  postMessage({ layout:spaceSimilarityLayout(raw, m.tileSize, m.viewW, m.viewH) });
+  postMessage({ done:true, x:Float32Array.from(S.x), y:Float32Array.from(S.y) });
 }
 
 
@@ -1124,236 +1131,6 @@ function normalise(pts){
 }
 
 
-function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
-  const n = rawPoints.length;
-  if (!n) return { points:[], width:Math.max(1, viewportW), height:Math.max(1, viewportH) };
-
-  // Collision uses each thumbnail's own width and height plus a thin gutter,
-  // so upright and wide images sit close together.
-  const gap = Math.max(2, tileSize*0.05);
-  const cell = tileSize + gap;
-  const safeW = Math.max(1, viewportW);
-  const safeH = Math.max(1, viewportH);
-
-  function quantile(sorted, q){
-    if (sorted.length === 1) return sorted[0];
-    const pos = (sorted.length-1)*q;
-    const lo = Math.floor(pos), hi = Math.ceil(pos), mix = pos-lo;
-    return sorted[lo]*(1-mix) + sorted[hi]*mix;
-  }
-
-  function robustExtent(values){
-    const sorted = values.filter(Number.isFinite).sort(function(a,b){ return a-b; });
-    if (!sorted.length) return { lo:0, hi:0 };
-    const fullLo = sorted[0], fullHi = sorted[sorted.length-1];
-    if (sorted.length < 4 || fullHi-fullLo < 1e-9) return { lo:fullLo, hi:fullHi };
-    const lo = quantile(sorted, 0.02), hi = quantile(sorted, 0.98);
-    return hi-lo > 1e-9 ? { lo:lo, hi:hi } : { lo:fullLo, hi:fullHi };
-  }
-
-  const xExtent = robustExtent(rawPoints.map(function(p){ return p.x; }));
-  const yExtent = robustExtent(rawPoints.map(function(p){ return p.y; }));
-  const rangeX = xExtent.hi-xExtent.lo;
-  const rangeY = yExtent.hi-yExtent.lo;
-  // Follow the robust t-SNE aspect ratio where possible. This uses the
-  // available packing area efficiently without stretching either axis.
-  const dataAspect = rangeX > 1e-9 && rangeY > 1e-9 ? rangeX/rangeY : safeW/safeH;
-  const aspect = Math.max(0.75, Math.min(2, dataAspect));
-  let imageArea = 0;
-  for (const p of rawPoints) imageArea += (p.w+gap)*(p.h+gap);
-  const requiredArea = imageArea*1.25;
-  const anchorWorldW = Math.sqrt(requiredArea*aspect);
-  const anchorWorldH = requiredArea/anchorWorldW;
-  const padding = Math.min(cell, anchorWorldW/4, anchorWorldH/4);
-  const innerW = Math.max(1, anchorWorldW-padding*2);
-  const innerH = Math.max(1, anchorWorldH-padding*2);
-  const scales = [];
-  if (rangeX > 1e-9) scales.push(innerW/rangeX);
-  if (rangeY > 1e-9) scales.push(innerH/rangeY);
-  const scale = scales.length ? Math.min.apply(null, scales) : 1;
-  const usedW = rangeX > 1e-9 ? rangeX*scale : 0;
-  const usedH = rangeY > 1e-9 ? rangeY*scale : 0;
-  const offsetX = (anchorWorldW-usedW)/2;
-  const offsetY = (anchorWorldH-usedH)/2;
-  const clamp = function(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); };
-
-  /*
-   * ax/ay are robustly scaled t-SNE anchors. One shared scale is used for
-   * both axes, so this step does not stretch the analytical geometry. x/y
-   * may move away from the anchors only as much as visibility requires.
-   */
-  const nodes = rawPoints.map(function(p, i){
-    const px = Number.isFinite(p.x) ? p.x : (xExtent.lo+xExtent.hi)/2;
-    const py = Number.isFinite(p.y) ? p.y : (yExtent.lo+yExtent.hi)/2;
-    const ax = rangeX > 1e-9 ? offsetX + (clamp(px, xExtent.lo, xExtent.hi)-xExtent.lo)*scale
-      : anchorWorldW/2;
-    const ay = rangeY > 1e-9 ? offsetY + (clamp(py, yExtent.lo, yExtent.hi)-yExtent.lo)*scale
-      : anchorWorldH/2;
-    // A deterministic, sub-pixel offset prevents coincident points from
-    // deadlocking without making repeated runs change at the packing stage.
-    const angle = i*2.399963229728653;
-    const jitter = Math.min(0.1, cell*0.001);
-    return Object.assign({}, p, {
-      index:p.index === undefined ? i : p.index,
-      order:i,
-      rx:(p.w+gap)/2,
-      ry:(p.h+gap)/2,
-      ax:ax,
-      ay:ay,
-      x:ax + Math.cos(angle)*jitter,
-      y:ay + Math.sin(angle)*jitter
-    });
-  });
-
-  function separatePairs(useAnchors, iterations){
-    for (let step = 0; step < iterations; step++){
-      if (useAnchors){
-        // The spring fades as the layout settles: neighbourhoods remain
-        // recognisable, while dense clusters still gain enough room to read.
-        // Held stronger than before so that separate similarity clusters keep
-        // their true relative distance instead of drifting together as
-        // overlap gets resolved locally, pair by pair.
-        const anchorStrength = 0.01 + 0.05*(1-step/iterations);
-        for (const node of nodes){
-          node.x += (node.ax-node.x)*anchorStrength;
-          node.y += (node.ay-node.y)*anchorStrength;
-        }
-      }
-
-      // Only images in neighbouring cells of a grid can touch.
-      const grid = new Map();
-      for (const node of nodes){
-        node.gx = Math.floor(node.x/cell); node.gy = Math.floor(node.y/cell);
-        const key = node.gx*100003 + node.gy;
-        const list = grid.get(key);
-        if (list) list.push(node); else grid.set(key, [node]);
-      }
-      let largestOverlap = 0;
-      for (const a of nodes){
-        for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++){
-          const list = grid.get((a.gx+ox)*100003 + a.gy + oy);
-          if (!list) continue;
-          for (const b of list){
-            if (b.order <= a.order) continue;
-            const overlapX = a.rx+b.rx-Math.abs(b.x-a.x);
-            const overlapY = a.ry+b.ry-Math.abs(b.y-a.y);
-            if (overlapX <= 0 || overlapY <= 0) continue;
-            const overlap = Math.min(overlapX, overlapY);
-            largestOverlap = Math.max(largestOverlap, overlap);
-            // Resolve the shallower axis, which alters the t-SNE position less.
-            const push = (overlap+0.01)*0.52/2;
-            if (overlapX < overlapY){
-              const direction = b.x >= a.x ? 1 : -1;
-              a.x -= direction*push; b.x += direction*push;
-            } else {
-              const direction = b.y >= a.y ? 1 : -1;
-              a.y -= direction*push; b.y += direction*push;
-            }
-          }
-        }
-      }
-      if (!useAnchors && largestOverlap < 0.05) break;
-    }
-  }
-
-  function placeRemainingCollisions(){
-    // Relaxation preserves the map well, but chains of tightly packed nodes
-    // can keep passing a small overlap from one neighbour to the next. Finish
-    // with a deterministic nearest-free-position search. It runs only for
-    // nodes that still collide and guarantees a readable final result.
-    // Larger images first: the small ones fit into what is left.
-    const ordered = nodes.slice().sort(function(a,b){
-      return b.rx*b.ry-a.rx*a.ry || a.order-b.order;
-    });
-    const buckets = new Map();
-    const bucketKey = function(x,y){ return x + "," + y; };
-
-    function add(node){
-      const bx = Math.floor(node.x/cell), by = Math.floor(node.y/cell);
-      const key = bucketKey(bx, by);
-      if (!buckets.has(key)) buckets.set(key, []);
-      buckets.get(key).push(node);
-    }
-
-    function collides(x,y,node){
-      const bx = Math.floor(x/cell), by = Math.floor(y/cell);
-      for (let ox = -1; ox <= 1; ox++){
-        for (let oy = -1; oy <= 1; oy++){
-          const nearby = buckets.get(bucketKey(bx+ox, by+oy)) || [];
-          for (const other of nearby){
-            if (Math.abs(other.x-x) < other.rx+node.rx-0.05 &&
-                Math.abs(other.y-y) < other.ry+node.ry-0.05) return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    const ringStep = cell*0.12;
-    const maxRings = Math.max(48, Math.ceil(Math.sqrt(nodes.length)*9));
-    for (const node of ordered){
-      if (collides(node.x, node.y, node)){
-        const baseX = node.x, baseY = node.y;
-        let placed = false;
-        for (let ring = 1; ring <= maxRings && !placed; ring++){
-          const radius = ring*ringStep;
-          const candidates = Math.max(8, Math.ceil(2*Math.PI*radius/(cell*0.25)));
-          const startAngle = node.order*2.399963229728653 + ring*0.618033988749895;
-          for (let k = 0; k < candidates; k++){
-            const angle = startAngle + k*2*Math.PI/candidates;
-            const x = baseX + Math.cos(angle)*radius;
-            const y = baseY + Math.sin(angle)*radius;
-            if (!collides(x,y,node)){
-              node.x = x;
-              node.y = y;
-              placed = true;
-              break;
-            }
-          }
-        }
-        // This is only a guard for a pathologically full search area. The row
-        // sits beyond every placed node, so it remains collision-free.
-        if (!placed){
-          let right = baseX;
-          for (const other of ordered){
-            if (buckets.size && Number.isFinite(other.x)) right = Math.max(right, other.x);
-          }
-          node.x = right+cell;
-          node.y = baseY;
-        }
-      }
-      add(node);
-    }
-  }
-
-  separatePairs(true, 70);
-  // End with collision-only passes. A final anchor pull would otherwise put a
-  // small amount of overlap back into the finished layout.
-  separatePairs(false, 15);
-  placeRemainingCollisions();
-
-  // Fit the world to the resolved thumbnails rather than to the original
-  // t-SNE extrema. Nodes are allowed to expand beyond the anchor canvas, so
-  // dense groups do not accumulate against a hard boundary.
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  for (const node of nodes){
-    minX = Math.min(minX, node.x); maxX = Math.max(maxX, node.x);
-    minY = Math.min(minY, node.y); maxY = Math.max(maxY, node.y);
-  }
-  const margin = tileSize/2 + gap;
-  const shiftX = margin-minX, shiftY = margin-minY;
-  for (const node of nodes){
-    node.x += shiftX; node.y += shiftY;
-    node.ax += shiftX; node.ay += shiftY;
-    delete node.order; delete node.rx; delete node.ry; delete node.gx; delete node.gy;
-  }
-
-  return {
-    points:nodes,
-    width:Math.max(cell, maxX-minX + margin*2),
-    height:Math.max(cell, maxY-minY + margin*2)
-  };
-}
 
 
 /* ── content embeddings ──────────────────────────────────────────────
@@ -1364,7 +1141,7 @@ function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
  * classifier pretrained on a broad object/scene vocabulary, and reads off
  * its second-to-last layer as a ~1024-dimension description of what the
  * network "sees" rather than what colour it is. That vector is fed into
- * the exact same tsnePrepare/tsneStep/spaceSimilarityLayout pipeline used
+ * the exact same tsnePrepare/tsneStep pipeline used
  * for colour similarity — only the feature vector differs.
  *
  * The model (a few MB) is fetched from a CDN and loaded once, on first
@@ -1507,16 +1284,12 @@ async function runFeatureLayout(job, featureVectors, label){
   tileSize = scatterTile(items.length);
   const n = items.length;
   if (n < 4) return rowsFromOrder(items.map(function(_, i){ return i; }));
-  const sizes = items.map(function(it){
-    const s = Math.min(tileSize/it.w, tileSize/it.h);
-    return [it.w*s, it.h*s];
-  });
-  const task = { vectors:featureVectors, sizes:sizes, tileSize:tileSize, viewW:W, viewH:H, total:n > 1500 ? 600 : 500 };
+  const task = { vectors:featureVectors, total:n > 1500 ? 600 : 500 };
   say("Comparing images…");
 
   return await new Promise(function(resolve, reject){
     const url = URL.createObjectURL(new Blob([
-      tsnePrepare.toString(), "\n", tsneStep.toString(), "\n", spaceSimilarityLayout.toString(),
+      tsnePrepare.toString(), "\n", tsneStep.toString(),
       "\nonmessage = ", layoutWorker.toString()
     ], { type:"text/javascript" }));
     const worker = new Worker(url);
@@ -1525,10 +1298,10 @@ async function runFeatureLayout(job, featureVectors, label){
     worker.onerror = function(e){ end(); reject(new Error(e.message || "layout failed")); };
     worker.onmessage = function(e){
       const m = e.data;
-      if (m.layout){ end(); resolve(m.layout); return; }
-      if (m.spacing){ say("Spacing thumbnails…"); return; }
+      const layout = normalise(Array.from(m.x, function(x, i){ return [x, m.y[i]]; }));
+      if (m.done){ end(); resolve(layout); return; }
       say("Computing " + label + "… " + Math.round(m.progress*100) + "%");
-      applyLayout(normalise(Array.from(m.x, function(x, i){ return [x, m.y[i]]; })));
+      applyLayout(layout);
     };
     worker.postMessage(task);
   });
@@ -1603,22 +1376,32 @@ async function buildLayout(which){
   applyLayout(layoutCache[which]);
   legendEl.textContent = LEGEND[which] || "";
   emptyEl.classList.add("hide");
+  document.getElementById("canvasTools").hidden = false;
   document.getElementById("stepShare").classList.remove("off");
 }
 
 
 function applyLayout(layout){
-  const isSpaced = !Array.isArray(layout);
-  const pts = isSpaced ? layout.points : layout;
-  worldWidth = isSpaced ? layout.width : WORLD;
-  worldHeight = isSpaced ? layout.height : WORLD;
+  // Rows (Hue) come with sizes; clusters are a plain list of positions.
+  const rows = !Array.isArray(layout), pts = rows ? layout.points : layout;
+  clusters = !rows;
+  let left = 0, top = 0;
+  if (rows){ worldWidth = layout.width; worldHeight = layout.height; }
+  else {
+    // Fit the canvas to the clusters themselves, plus half a thumbnail around.
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of pts){ x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    left = x0*WORLD - tileSize/2; top = y0*WORLD - tileSize/2;
+    worldWidth = (x1-x0)*WORLD + tileSize; worldHeight = (y1-y0)*WORLD + tileSize;
+  }
+  clearMoves();
   items.forEach(function(it, i){
     it.placed = true;   // images appear once a method has positioned them
     const s = Math.min(tileSize/it.w, tileSize/it.h);
     it.dw = pts[i].w || it.w*s;
     it.dh = pts[i].h || it.h*s;
-    it.tgt.x = isSpaced ? pts[i].x : pts[i].x*WORLD;
-    it.tgt.y = isSpaced ? pts[i].y : pts[i].y*WORLD;
+    it.tgt.x = rows ? pts[i].x : pts[i].x*WORLD - left;
+    it.tgt.y = rows ? pts[i].y : pts[i].y*WORLD - top;
   });
   fitView();
 }
@@ -1630,7 +1413,7 @@ function fitView(){
     Math.max(1, W-pad*2)/Math.max(1, worldWidth),
     Math.max(1, H-pad*2)/Math.max(1, worldHeight)
   ));
-  view.k = k;
+  view.k = fitK = k;
   view.x = (W-worldWidth*k)/2;
   view.y = (H-worldHeight*k)/2 - 6;   // room for the caption below
 }
@@ -1639,6 +1422,19 @@ function fitView(){
 // The canvas is redrawn only when the view, the images or their positions
 // changed, and rests while a collection is being read.
 let reading = false, lastView = "";
+let clusters = false, fitK = 1, hovered = null, stack = [];
+
+// Clusters keep their computed positions, overlaps included. Zooming in opens
+// them up: distances grow faster than the thumbnails do.
+function growth(){
+  return clusters && view.k > fitK ? Math.pow(fitK/view.k, 0.35) : 1;
+}
+
+// Drawing order, back to front. An image that is moved comes to the front.
+function drawingOrder(){
+  if (stack.length !== items.length || (items.length && stack.indexOf(items[0]) < 0)) stack = items.slice();
+  return stack;
+}
 function frame(){
   if (reading){ requestAnimationFrame(frame); return; }
   let moving = false;
@@ -1650,7 +1446,7 @@ function frame(){
     if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05){ it.cur.x = it.tgt.x; it.cur.y = it.tgt.y; }
     else { it.cur.x += dx*0.14; it.cur.y += dy*0.14; }
   }
-  const nowView = [view.k, view.x, view.y, W, H, dpr, tileSize, items.length].join();
+  const nowView = [view.k, view.x, view.y, W, H, dpr, tileSize, items.length, hovered ? items.indexOf(hovered) : -1, redraws].join();
   if (!moving && nowView === lastView){ requestAnimationFrame(frame); return; }
   lastView = nowView;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1658,12 +1454,23 @@ function frame(){
   ctx.setTransform(dpr*view.k, 0, 0, dpr*view.k, dpr*view.x, dpr*view.y);
   const x0 = -view.x/view.k, x1 = (W-view.x)/view.k;
   const y0 = -view.y/view.k, y1 = (H-view.y)/view.k;
-  for (const it of items){
-    if (!it.placed || it.cur.x + it.dw/2 < x0 || it.cur.x - it.dw/2 > x1 ||
-        it.cur.y + it.dh/2 < y0 || it.cur.y - it.dh/2 > y1) continue;
-    const w = it.dw, h = it.dh;
-    const px = it.cur.x - w/2, py = it.cur.y - h/2;
-    ctx.drawImage(it.thumb, px, py, w, h);
+  const g = growth();
+  for (const it of drawingOrder()){
+    const w = it.dw*g, h = it.dh*g;
+    if (!it.placed || it === hovered || it.cur.x + w/2 < x0 || it.cur.x - w/2 > x1 ||
+        it.cur.y + h/2 < y0 || it.cur.y - h/2 > y1) continue;
+    ctx.drawImage(it.thumb, it.cur.x - w/2, it.cur.y - h/2, w, h);
+  }
+  // The image under the pointer is shown whole, above its neighbours.
+  if (hovered && hovered.placed){
+    const big = Math.max(1.15, Math.min(3, 110/(Math.max(hovered.dw, hovered.dh)*g*view.k)));
+    const w = hovered.dw*g*big, h = hovered.dh*g*big, edge = 2/view.k;
+    ctx.save();
+    ctx.shadowColor = "rgba(23,20,66,.35)"; ctx.shadowBlur = 14*dpr;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(hovered.cur.x - w/2 - edge, hovered.cur.y - h/2 - edge, w + edge*2, h + edge*2);
+    ctx.restore();
+    ctx.drawImage(hovered.thumb, hovered.cur.x - w/2, hovered.cur.y - h/2, w, h);
   }
   requestAnimationFrame(frame);
 }
@@ -1680,39 +1487,90 @@ cv.addEventListener("wheel", function(e){
 }, { passive:false });
 
 
-let dragging = false, moved = 0, lx = 0, ly = 0;
+let dragging = false, moved = 0, lx = 0, ly = 0, held = null, movingImages = false, redraws = 0;
+
+function toWorld(e){
+  const r = cv.getBoundingClientRect();
+  return { x:(e.clientX - r.left - view.x)/view.k, y:(e.clientY - r.top - view.y)/view.k };
+}
+
+// The topmost image at a position.
+function imageAt(p){
+  const g = growth(), order = drawingOrder();
+  for (let i = order.length-1; i >= 0; i--){
+    const it = order[i];
+    if (it.placed && Math.abs(p.x - it.cur.x) <= it.dw*g/2 && Math.abs(p.y - it.cur.y) <= it.dh*g/2) return it;
+  }
+  return null;
+}
+
+function running(){ return !!(tsneJob && !tsneJob.finished && !tsneJob.cancelled); }
+
 cv.addEventListener("pointerdown", function(e){
   dragging = true; moved = 0; lx = e.clientX; ly = e.clientY;
+  held = movingImages && !running() ? imageAt(toWorld(e)) : null;
+  if (held){
+    const order = drawingOrder();
+    order.push(order.splice(order.indexOf(held), 1)[0]);
+    redraws++;
+  }
   cv.setPointerCapture(e.pointerId); cv.classList.add("drag");
 });
 cv.addEventListener("pointermove", function(e){
-  if (!dragging) return;
+  if (!dragging){
+    hovered = running() || e.pointerType === "touch" ? null : imageAt(toWorld(e));
+    cv.classList.toggle("over", !!hovered);
+    return;
+  }
   const dx = e.clientX - lx, dy = e.clientY - ly;
   moved += Math.abs(dx) + Math.abs(dy);
-  view.x += dx; view.y += dy; lx = e.clientX; ly = e.clientY;
+  lx = e.clientX; ly = e.clientY;
+  if (held){
+    if (moved < 4) return;
+    if (!held.home) held.home = { x:held.tgt.x, y:held.tgt.y };
+    held.tgt.x += dx/view.k; held.tgt.y += dy/view.k;
+    held.cur.x = held.tgt.x; held.cur.y = held.tgt.y;
+    redraws++;
+    document.getElementById("undoMoves").hidden = false;
+  } else { hovered = null; view.x += dx; view.y += dy; }
 });
-cv.addEventListener("pointerup", function(e){
-  dragging = false; cv.classList.remove("drag");
-  if (moved < 4) inspect(e);
+function release(e){
+  if (!dragging) return;
+  dragging = false; held = null; cv.classList.remove("drag");
+  if (e.type === "pointerup" && moved < 4) inspect(e);
+}
+cv.addEventListener("pointerup", release);
+cv.addEventListener("pointercancel", release);
+cv.addEventListener("pointerleave", function(){ hovered = null; });
+
+
+function clearMoves(){
+  hovered = null;
+  items.forEach(function(it){ it.home = null; });
+  document.getElementById("undoMoves").hidden = true;
+}
+document.getElementById("undoMoves").addEventListener("click", function(){
+  items.forEach(function(it){ if (it.home){ it.tgt.x = it.home.x; it.tgt.y = it.home.y; } });
+  stack = items.slice();
+  clearMoves();
+});
+document.getElementById("moveImages").addEventListener("click", function(){
+  movingImages = !movingImages;
+  this.classList.toggle("on", movingImages);
+  this.setAttribute("aria-pressed", String(movingImages));
+  cv.classList.toggle("moving", movingImages);
 });
 
 
 function inspect(e){
-  const r = cv.getBoundingClientRect();
-  const wx = (e.clientX - r.left - view.x)/view.k, wy = (e.clientY - r.top - view.y)/view.k;
-  for (let i = items.length-1; i >= 0; i--){
-    const it = items[i];
-    if (!it.placed) continue;
-    if (Math.abs(wx - it.cur.x) <= it.dw/2 && Math.abs(wy - it.cur.y) <= it.dh/2){
-      const d = document.getElementById("detail");
-      d.querySelector("img").src = it.url;
-      d.querySelector(".meta").textContent =
-        it.name + " · " + (it.origin === "own" ? "your image" : "collection") +
-        " · " + (i+1) + " of " + items.length;
-      d.classList.add("show");
-      return;
-    }
-  }
+  const it = imageAt(toWorld(e));
+  if (!it) return;
+  const d = document.getElementById("detail");
+  d.querySelector("img").src = it.url;
+  d.querySelector(".meta").textContent =
+    it.name + " · " + (it.origin === "own" ? "your image" : "collection") +
+    " · " + (items.indexOf(it)+1) + " of " + items.length;
+  d.classList.add("show");
 }
 document.getElementById("detail").addEventListener("click", function(e){
   e.currentTarget.classList.remove("show");
@@ -1748,6 +1606,8 @@ function clearCanvas(){
   renderDonate();
   afterItemsChanged();
   document.getElementById("stepShare").classList.add("off");
+  document.getElementById("canvasTools").hidden = true;
+  hovered = null;
   emptyEl.textContent = "Drop a folder or a JSON file anywhere, then press Run.";
   emptyEl.classList.remove("hide");
   say("");
@@ -1805,11 +1665,11 @@ document.getElementById("expPng").addEventListener("click", function(){
 });
 document.getElementById("expCsv").addEventListener("click", function(){
   if (!items.length) return;
-  const rows = ["id,x,y,origin,file"];
+  const rows = ["id,x,y,origin,file,moved"];
   items.forEach(function(it, i){
     rows.push((i+1) + "," + (it.tgt.x/worldWidth).toFixed(5) + "," +
       (it.tgt.y/worldHeight).toFixed(5)
-      + "," + it.origin + ',"' + it.name.replace(/"/g, '""') + '"');
+      + "," + it.origin + ',"' + it.name.replace(/"/g, '""') + '",' + (it.home ? "yes" : "no"));
   });
   download("data:text/csv;charset=utf-8," + encodeURIComponent(rows.join("\n")),
            "cil-layout-" + mode + ".csv");

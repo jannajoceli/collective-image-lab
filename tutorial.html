@@ -396,8 +396,8 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           </div>
         </div>
 
-        <p class="chain"><b>Similarity</b>colour &amp; layout features &rarr; t-SNE &rarr; 2D neighbourhoods &rarr; spacing<br>
-        <b>Content</b>MobileNet embedding &rarr; t-SNE &rarr; 2D neighbourhoods &rarr; spacing<br>
+        <p class="chain"><b>Similarity</b>colour &amp; layout features &rarr; t-SNE &rarr; 2D neighbourhoods<br>
+        <b>Content</b>MobileNet embedding &rarr; t-SNE &rarr; 2D neighbourhoods<br>
         <b>Hue</b>average hue &rarr; sorted grid</p>
 
         <h3>Why Similarity and Content disagree</h3>
@@ -412,9 +412,9 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
         <h3>What to expect from each run</h3>
         <p>Similarity and Content are stochastic: <strong>they will not come out identical
           twice</strong>, and re-running is a legitimate way to see which groupings are stable and
-          which were an accident of one run. Hue is deterministic. After t-SNE finishes, a
-          collision-spacing step pushes overlapping thumbnails apart so they can be inspected;
-          it moves them on screen without changing the similarity that was computed.</p>
+          which were an accident of one run. Hue is deterministic. Images stay where t-SNE
+          puts them, so thumbnails overlap where a cluster is dense. That overlap is part of the
+          reading: it shows how alike the images are.</p>
         <p>The first time <strong>Content</strong> runs in a session it downloads the model
           (a few megabytes) and reads every image through it, so it takes noticeably longer than
           later runs: a few minutes for a very large collection on a modest laptop. The status box
@@ -445,8 +445,11 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           <thead><tr><th>Gesture</th><th>What it does</th></tr></thead>
           <tbody>
             <tr><td class="k">Scroll / pinch</td>
-              <td>Zooms about the pointer, from the whole canvas down to a single thumbnail</td></tr>
+              <td>Zooms about the pointer. In Similarity and Content, overlapping images come apart as you zoom in</td></tr>
             <tr><td class="k">Drag</td><td>Pans the view</td></tr>
+            <tr><td class="k">Point at a thumbnail</td><td>Brings it in front of its neighbours</td></tr>
+            <tr><td class="k">Move images</td><td>Switch this on, top right, to drag images aside and see
+              what is underneath. Undo moves puts them back</td></tr>
             <tr><td class="k">Click a thumbnail</td>
               <td>Opens it large, with its filename, whether it is yours or from a collection, and
                 its position in the set</td></tr>

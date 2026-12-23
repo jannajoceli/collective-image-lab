@@ -83,10 +83,10 @@ The resulting clusters can therefore be used for **exploratory analysis**: look 
 
 A t-SNE map should not, however, be read as a precise geographical map of similarity. It is particularly useful for examining **which images become neighbours**, but the exact distances between clusters, their relative sizes and their overall positions should be interpreted cautiously. t-SNE is also stochastic, so repeated runs can produce somewhat different layouts while preserving similar local relationships.
 
-In the Collective Image Lab, the original t-SNE positions are followed by a small **collision-spacing step** so that overlapping thumbnails can be separated for inspection. This changes their display positions slightly but does not change the similarity calculation itself.
+In the Collective Image Lab, images are shown at their t-SNE positions, so thumbnails in dense clusters overlap. Pushing them apart would dissolve the clusters. To see what lies underneath, zoom in (distances grow faster than thumbnails), point at an image to bring it forward, or switch on **Move images** and drag it aside. Moved images are marked in the file from **Save layout**, so the computed arrangement and the reader's changes stay distinguishable.
 
 **In short:**
-`image features → similarity relationships → t-SNE → 2D neighbourhood map → spacing for viewing`
+`image features → similarity relationships → t-SNE → 2D neighbourhood map`
 
 **Supported capacity:** up to **3,000 images**. The layout runs in the background of the page. Attraction uses each image's nearest neighbours, as in van der Maaten (2014); repulsion is computed exactly over all pairs.
 
@@ -105,7 +105,7 @@ Comparing **Similarity** and **Content** side by side on the same collection is 
 The model (a few megabytes) is downloaded from a public CDN the first time Content is used in a session; after that, everything runs locally in the browser, the same as Similarity and Hue — images are not sent anywhere to compute this. Because of that one-time download, the first Content run in a session needs a network connection and takes a little longer than later runs or than Similarity.
 
 **In short:**
-`image → MobileNet (pretrained CNN) → content embedding → t-SNE → 2D neighbourhood map → spacing for viewing`
+`image → MobileNet (pretrained CNN) → content embedding → t-SNE → 2D neighbourhood map`
 
 **Supported capacity:** up to **3,000 images**.
 

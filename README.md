@@ -1,6 +1,8 @@
 # Collective Image Lab
 
-<img width="800" height="500" alt="collectiveimagelabdemo800" src="https://github.com/user-attachments/assets/0eb84e1a-dcc1-441d-99d1-5bdc64c4a5a7" />
+![Collective Image Lab: 2,979 images arranged by similarity, then a shared collection opened, zoomed into and annotated](media/collective-image-lab-demo.gif)
+
+*First, 2,979 Christmas thumbnails from YouTube, opened from one JSON file and arranged by similarity. Then a shared collection from **Collections**: arranged, zoomed into and annotated (loading sped up). See also the [version 1.0.0 demo](https://github.com/user-attachments/assets/0eb84e1a-dcc1-441d-99d1-5bdc64c4a5a7).*
 
 Collective Image Lab arranges **up to 3,000 images** in your browser: by colour and layout, by what is pictured, or by hue. Load your own images or open a shared collection, zoom into the clusters, and annotate what you find. It was made for the Digital Methods Labs at King's College London, as a hands-on way into what "similarity" means to different methods.
 
@@ -28,12 +30,6 @@ GitHub's **Cite this repository** button (from `CITATION.cff`) gives the referen
 - **Annotate** with circles, freehand lines and text, saved with the picture and in the layout file.
 - **Undo**, one step at a time.
 - Donating images now sits in **Collections**, where shared images are.
-
-**Update: almost 3,000 images on one canvas**
-
-![Collective Image Lab: opening a JSON file and arranging 2,979 images by similarity](media/collective-image-lab-3000.gif)
-
-*2,979 Christmas thumbnails from YouTube, opened from one JSON file and arranged by similarity (loading sped up).*
 
 ## Licence
 

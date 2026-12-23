@@ -35,16 +35,24 @@ This software licence **does not extend to contributed images or third-party mat
 
 ## Capacity
 
-The recommended supported capacity is **500 images per collection/canvas**:
+The recommended supported capacity is **3,000 images per collection/canvas**:
 
-- **Hue:** up to 500.
-- **Similarity:** exact t-SNE up to 250. Above that, the interface explains
+- **Hue:** up to 3,000.
+- **Similarity:** exact t-SNE up to 1,000. Above that, the interface explains
   that the quadratic calculation is too heavy and asks users to use Hue.
-- **Content:** same limit as Similarity (250), since it also runs exact t-SNE.
+- **Content:** up to 250, since a model also reads every image.
   The first use in a session also needs a network connection, to download the
   small pretrained model that reads each image's content.
-- **Lab uploads:** multiple selected files or a selected/dropped folder, up to
-  500 images on one canvas.
+- **Lab uploads:** a folder (best under 500 images), a JSON file with the images
+  as data URLs (best up to 3,000), or single images.
+
+The JSON file can be made with [ImgNetMaker](https://jannajoceli.github.io/imgnetmaker/)
+from a folder or a CSV of image links. Any list of records in which one field
+holds an image as a data URL also works, for example:
+
+```json
+{"images": [{"name": "a.jpg", "data": "data:image/jpeg;base64,..."}]}
+```
 
 JPEG, PNG, WebP and GIF files are accepted. GIF animations remain animated for
 viewing; Hue and Similarity are calculated from a representative static frame.
@@ -79,7 +87,7 @@ In the Collective Image Lab, the original t-SNE positions are followed by a smal
 **In short:**
 `image features → similarity relationships → t-SNE → 2D neighbourhood map → spacing for viewing`
 
-**Supported capacity:** exact t-SNE is used for collections of up to **250 images**.
+**Supported capacity:** exact t-SNE is used for collections of up to **1,000 images**.
 
 ### Content · MobileNet embeddings
 
@@ -98,7 +106,7 @@ The model (a few megabytes) is downloaded from a public CDN the first time Conte
 **In short:**
 `image → MobileNet (pretrained CNN) → content embedding → t-SNE → 2D neighbourhood map → spacing for viewing`
 
-**Supported capacity:** like Similarity, exact t-SNE limits Content to **250 images**.
+**Supported capacity:** Content can arrange up to **250 images**, because the model reads each one first.
 
 ### Hue
 
@@ -115,7 +123,7 @@ This can make colour patterns, repetitions, transitions and contrasts within a c
 **In short:**
 `image → colour measurement → hue → colour-based arrangement`
 
-**Supported capacity:** Hue can arrange up to **500 images**.
+**Supported capacity:** Hue can arrange up to **3,000 images**.
 
 ### Reading the three arrangements
 
@@ -123,9 +131,9 @@ The arrangements should be understood as different ways of *making a collection 
 
 | Arrangement    | Organising principle                                    | Useful for exploring                                                | Max images |
 | -------------- | -------------------------------------------------------- | -------------------------------------------------------------------- | ---------- |
-| **Similarity** | Relationships between colour/pixel-based representations | Neighbourhoods, clusters, colour-driven visual affinities, outliers  | 250        |
+| **Similarity** | Relationships between colour/pixel-based representations | Neighbourhoods, clusters, colour-driven visual affinities, outliers  | 1,000      |
 | **Content**    | Relationships between MobileNet content embeddings        | Neighbourhoods based on subject and composition, independent of colour | 250        |
-| **Hue**        | Colour hue                                                | Colour patterns, gradients, repetition and contrast                  | 500        |
+| **Hue**        | Colour hue                                                | Colour patterns, gradients, repetition and contrast                  | 3,000      |
 
 
 ### References

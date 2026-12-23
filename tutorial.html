@@ -288,14 +288,25 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           from either source, is arranged by the same methods.</p>
 
         <h3>Loading your own images</h3>
-        <p>Drop files or a whole folder anywhere on the page, or use <strong>Choose images</strong>
-          and <strong>Choose folder</strong>. Dropped folders are read through their subfolders,
-          and files are ordered by name before loading, so a numbered set stays in its own order.
-          A progress bar runs while images are read, and the line beneath it reports how many were
-          added and how many are now on the canvas.</p>
+        <p>Drop a <strong>folder</strong> or a <strong>JSON file</strong> anywhere on the page, or
+          click either one in step 1 to choose it. <strong>Choose single images instead</strong>
+          picks files one by one. Dropped folders are read through their subfolders, and files are
+          ordered by name before loading, so a numbered set stays in its own order. A progress bar
+          runs while images are read; step 1 then shows the name of what you loaded and how many
+          images are on the canvas. Press <strong>Run</strong> to see them.</p>
+        <h3>Large collections: use a JSON file</h3>
+        <p>A folder is best under 500 images. For more, up to 3,000, turn the collection into one
+          JSON file with <a href="https://jannajoceli.github.io/imgnetmaker/">ImgNetMaker</a>:
+          start from a folder or from a CSV of image links, then press
+          <strong>Download JSON file</strong>. The file holds a small copy of every image as a data
+          URL, so it opens much faster than the folder and can be shared with a whole class.
+          Choose 256 px for sharper images when you zoom in, or 128 px for older laptops.</p>
+        <p>Any other JSON file works too, as long as each record holds an image as a data URL.
+          Links to images are not enough. Animated GIFs become still images in ImgNetMaker&rsquo;s
+          file.</p>
         <p>Anything the browser cannot use is skipped rather than stopping the load. A
           <strong>skipped files</strong> panel opens with one line per file and the reason:
-          unsupported type, undecodable, or past the 500-image canvas limit.</p>
+          unsupported type, undecodable, or past the 3,000-image canvas limit.</p>
       </section>
 
       <section id="session">
@@ -319,7 +330,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           </li>
           <li>
             <b>Open Lab and load them</b>
-            <span>Drag the folder into <strong>Your images</strong>, or use the file picker.
+            <span>Drag the folder, or a JSON file made with ImgNetMaker, onto the page.
               Nothing is uploaded.</span>
           </li>
           <li>
@@ -367,7 +378,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             <p>Describes each image by colour and layout &mdash; a 12&times;12 grid of pixel
               values plus a 24-bin hue histogram &mdash; and maps those descriptions with t-SNE,
               which pulls images with similar descriptions into neighbourhoods.</p>
-            <span class="cap">Up to 250 images</span>
+            <span class="cap">Up to 1,000 images</span>
           </div>
           <div class="panel mode">
             <h3>Content</h3>
@@ -381,7 +392,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             <p>Sorts images by average hue, ties broken by lightness, and lays them out as an
               ordered contact sheet. No clustering, no randomness: the same set gives the same
               sheet every time.</p>
-            <span class="cap">Up to 500 images</span>
+            <span class="cap">Up to 3,000 images</span>
           </div>
         </div>
 
@@ -411,9 +422,9 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           working.</p>
 
         <div class="notice am">
-          <p><strong>Above 250 images, Similarity and Content are switched off.</strong> The
-            buttons disable themselves, an amber notice explains that exact t-SNE does not stretch
-            that far, and the tool falls back to Hue. If a session needs Similarity or Content on
+          <p><strong>Content is switched off above 250 images, and Similarity above 1,000.</strong>
+            The buttons disable themselves and an amber notice says which arrangements remain.
+            Above 1,000 images, that is Hue. If a session needs Similarity or Content on
             a large set, split the images into smaller batches rather than trying to force it.</p>
         </div>
 
@@ -442,11 +453,9 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           </tbody>
         </table>
 
-        <p>Every thumbnail carries a coloured border: <strong>violet</strong> for an image the
-          participant loaded, <strong>azure</strong> for one belonging to a published collection.
-          On a mixed canvas that border is what lets you see how your own images distribute
-          themselves through someone else&rsquo;s set &mdash; often the most telling thing on
-          screen.</p>
+        <p>On a mixed canvas, step 1 counts how many images are yours and how many come from a
+          collection. Click any thumbnail to see which of the two it is; <strong>Save
+          layout</strong> records it for every image.</p>
         <p><strong>Clear canvas</strong>, at the foot of step 1, empties everything and returns
           the tool to its starting state.</p>
       </section>
@@ -454,19 +463,19 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
       <section id="capacity">
         <p class="eyebrow">06 &middot; Limits</p>
         <h2>Supported images and capacity</h2>
-        <p>The recommended maximum is 500 images per collection or canvas. JPEG, PNG, WebP and GIF
+        <p>The maximum is 3,000 images per collection or canvas. JPEG, PNG, WebP and GIF
           files are accepted, along with anything else the browser can decode as an image. GIF
           animations are preserved and remain visibly animated in Lab and Collections.</p>
 
         <table>
           <thead><tr><th>View</th><th>Ceiling</th><th>Above the ceiling</th></tr></thead>
           <tbody>
-            <tr><td>Similarity</td><td class="n">250</td>
+            <tr><td>Similarity</td><td class="n">1,000</td>
               <td>Disabled; the interface directs users to Hue</td></tr>
             <tr><td>Content</td><td class="n">250</td>
-              <td>Disabled; the interface directs users to Hue</td></tr>
-            <tr><td>Hue</td><td class="n">500</td><td>&mdash;</td></tr>
-            <tr><td>Collection or canvas</td><td class="n">500</td>
+              <td>Disabled; the interface directs users to Similarity or Hue</td></tr>
+            <tr><td>Hue</td><td class="n">3,000</td><td>&mdash;</td></tr>
+            <tr><td>Collection or canvas</td><td class="n">3,000</td>
               <td>Loading stops at the limit and says so</td></tr>
           </tbody>
         </table>
@@ -478,7 +487,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             GitHub&rsquo;s browser-upload limit; the tool loads the parts in sequence.</li>
           <li>Very large sets take a moment to arrange. Keep the tab in the foreground while a
             layout is computing.</li>
-          <li>Because a collection and your own images share the 500-image canvas, loading a large
+          <li>Because a collection and your own images share the 3,000-image canvas, loading a large
             collection first leaves little room for your own. Load yours, then add a collection,
             if the comparison is the point.</li>
         </ul>

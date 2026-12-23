@@ -1888,7 +1888,7 @@ async function selectAndLoad(c){
       const images = bundle.images || [];
       for (let i = 0; i < images.length; i += LOAD_CONCURRENCY){
         if (items.length >= MAX_IMAGES){
-          report.push("Collection stopped at the " + MAX_IMAGES + "-image canvas limit.");
+          report.push("Collection stopped at the " + nf(MAX_IMAGES) + "-image canvas limit.");
           break outer;
         }
         const batch = images.slice(i, i + LOAD_CONCURRENCY);
@@ -1906,7 +1906,7 @@ async function selectAndLoad(c){
         }));
         for (const r of results){
           if (items.length >= MAX_IMAGES){
-            report.push("Collection stopped at the " + MAX_IMAGES + "-image canvas limit.");
+            report.push("Collection stopped at the " + nf(MAX_IMAGES) + "-image canvas limit.");
             break outer;
           }
           if (r.ok){ items.push(r.item); loaded++; }
@@ -1918,7 +1918,7 @@ async function selectAndLoad(c){
     say("");
     loadedIds.add(c.id);
     loadState.textContent = loaded + " collection images added · " + items.length +
-      " of " + MAX_IMAGES + " images on canvas" +
+      " of " + nf(MAX_IMAGES) + " images on canvas" +
       (report.length ? " · " + report.length + " warning" + (report.length === 1 ? "" : "s") : "");
     showLoadReport(report);
     renderPicker();

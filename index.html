@@ -158,8 +158,21 @@ canvas.drag,canvas.moving.drag{cursor:grabbing!important}
   letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);text-align:right;
   background:rgba(253,252,254,.9);padding:4px 8px;border-radius:6px}
 #legend:empty{display:none}
-#canvasTools{position:absolute;right:12px;top:12px;display:flex;gap:6px}
-#canvasTools .on{background:var(--ink);border-color:var(--ink);color:#fff}
+#canvasTools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;
+  pointer-events:none}
+#canvasTools .bar{pointer-events:auto;display:flex;align-items:center;gap:2px;background:#fff;
+  border:1px solid var(--line2);border-radius:10px;padding:4px}
+#canvasTools button{border:0;border-radius:7px;padding:8px 13px}
+#canvasTools button:hover:not(:disabled):not(.on){background:#F3F1FA}
+#canvasTools .on{background:var(--ink);color:#fff}
+#canvasTools .rule{width:1px;height:20px;background:var(--line);margin:0 4px}
+#noteEditor{position:absolute;z-index:6;display:flex;align-items:center;gap:4px;background:#fff;
+  border:2px solid var(--violet);border-radius:9px;padding:5px}
+#noteEditor input{width:200px;border:0;outline:0;font-size:14px;font-weight:600;padding:4px 7px}
+#noteEditor button{border:0}
+#noteDone{background:var(--violet);color:#fff}
+canvas.annotating{cursor:crosshair!important}
+canvas.annotating.onnote{cursor:move!important}
 canvas.over{cursor:pointer}
 canvas.moving.over{cursor:move}
 
@@ -446,8 +459,23 @@ canvas.moving.over{cursor:move}
   <div id="empty">Drop a folder or a JSON file anywhere, then press Run.</div>
   <div id="status" class="hide"></div>
   <div id="canvasTools" hidden>
-    <button id="undoMoves" type="button" hidden>Undo moves</button>
-    <button id="moveImages" type="button" aria-pressed="false">Move images</button>
+    <div class="bar" role="toolbar" aria-label="Canvas tools">
+      <button id="explore" class="on" type="button" aria-pressed="true">Explore</button>
+      <button id="moveImages" type="button" aria-pressed="false">Move images</button>
+      <button id="annotate" type="button" aria-pressed="false">Annotate</button>
+      <span class="rule" aria-hidden="true"></span>
+      <button id="undo" type="button" disabled>Undo</button>
+    </div>
+    <div class="bar" id="annotateTools" role="toolbar" aria-label="Ways to annotate" hidden>
+      <button data-draw="circle" type="button" title="Drag around a cluster">Circle</button>
+      <button data-draw="free" type="button" title="Draw any shape or path">Freehand</button>
+      <button data-draw="text" type="button" title="Click where the text should go">Text</button>
+    </div>
+  </div>
+  <div id="noteEditor" hidden>
+    <input type="text" id="noteText" maxlength="120" aria-label="Annotation text">
+    <button id="noteDone" type="button">Done</button>
+    <button id="noteDelete" type="button">Delete</button>
   </div>
   <div id="legend"></div>
 </main>
@@ -765,7 +793,9 @@ function makeFolderReader(){
           c.width = got.thumb.width; c.height = got.thumb.height;
           c.getContext("2d").drawImage(got.thumb, 0, 0);
           got.thumb.close();
-          return newItem(fileLabel(file), "own", URL.createObjectURL(got.blob), c, c.width, c.height, got.st);
+          const item = newItem(fileLabel(file), "own", URL.createObjectURL(got.blob), c, c.width, c.height, got.st);
+          item.full = file;
+          return item;
         }
       }
       return makeItem(file, "own");   // formats or browsers the worker cannot handle
@@ -776,7 +806,7 @@ function makeFolderReader(){
 
 function newItem(name, origin, url, thumb, w, h, st, animated){
   return { name:name, origin:origin, url:url, thumb:thumb, w:w, h:h,
-    feat:st.vec, hue:st.hue, lum:st.lum, animated:!!animated,
+    feat:st.vec, hue:st.hue, lum:st.lum, animated:!!animated, full:null,
     cur:{ x:Math.random()*WORLD, y:Math.random()*WORLD }, tgt:{ x:WORLD/2, y:WORLD/2 } };
 }
 
@@ -808,7 +838,7 @@ function recordsWithImages(json){
   return { records:out, without:without };
 }
 
-async function itemFromDataUrl(record){
+async function itemFromDataUrl(record, origin){
   const img = new Image();
   img.src = record.data;
   await img.decode();
@@ -818,7 +848,9 @@ async function itemFromDataUrl(record){
   c.height = Math.max(1, Math.round(img.naturalHeight*s));
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   const gif = /^data:image\/gif/i.test(record.data);
-  return newItem(record.name, "own", record.data, gif ? img : c, c.width, c.height, features(c), gif);
+  const item = newItem(record.name, origin || "own", record.data, gif ? img : c, c.width, c.height, features(c), gif);
+  if (s < 1 && !gif) item.full = record.data;
+  return item;
 }
 
 async function addJson(file){
@@ -890,7 +922,7 @@ function makeItem(file, origin){
         URL.revokeObjectURL(url);
         if (!blob){ reject(new Error("preview encode failed")); return; }
         resolve({ name:fileLabel(file), origin:origin, url:URL.createObjectURL(blob),
-          thumb:c, w:c.width, h:c.height, feat:st.vec, hue:st.hue, lum:st.lum,
+          thumb:c, w:c.width, h:c.height, feat:st.vec, hue:st.hue, lum:st.lum, full:file,
           cur:{x:Math.random()*WORLD, y:Math.random()*WORLD}, tgt:{x:0, y:0} });
       }, "image/jpeg", 0.78);
     };
@@ -1413,7 +1445,7 @@ function fitView(){
     Math.max(1, W-pad*2)/Math.max(1, worldWidth),
     Math.max(1, H-pad*2)/Math.max(1, worldHeight)
   ));
-  view.k = fitK = k;
+  view.k = fitK = k; placeEditor();
   view.x = (W-worldWidth*k)/2;
   view.y = (H-worldHeight*k)/2 - 6;   // room for the caption below
 }
@@ -1425,9 +1457,34 @@ let reading = false, lastView = "";
 let clusters = false, fitK = 1, hovered = null, stack = [];
 
 // Clusters keep their computed positions, overlaps included. Zooming in opens
-// them up: distances grow faster than the thumbnails do.
+// them up: up to 20x, distances grow faster than the thumbnails do.
 function growth(){
-  return clusters && view.k > fitK ? Math.pow(fitK/view.k, 0.35) : 1;
+  return clusters && view.k > fitK ? Math.pow(Math.min(20, view.k/fitK), -0.35) : 1;
+}
+
+// The closest zoom shows one image as large as the canvas.
+function maxZoom(){
+  const side = Math.min(W, H)*1.1, open = clusters ? Math.pow(20, -0.35) : 1;
+  return Math.max(fitK*20, side/(tileSize*open));
+}
+
+// Zoomed in, the original image replaces the small copy. A few are kept ready.
+const sharp = new Map();
+function pictureFor(it, shownWidth){
+  if (!it.full || it.animated || shownWidth*dpr < it.thumb.width*1.1) return it.thumb;
+  let entry = sharp.get(it);
+  if (entry){ sharp.delete(it); sharp.set(it, entry); return entry.ready ? entry.img : it.thumb; }
+  entry = { img:new Image(), ready:false };
+  sharp.set(it, entry);
+  entry.img.src = fullUrl(it);
+  entry.img.decode().then(function(){ entry.ready = true; redraws++; }, function(){ it.full = null; });
+  if (sharp.size > 48) sharp.delete(sharp.keys().next().value);
+  return it.thumb;
+}
+function fullUrl(it){
+  if (typeof it.full === "string") return it.full;
+  if (!it.fullUrl) it.fullUrl = URL.createObjectURL(it.full);
+  return it.fullUrl;
 }
 
 // Drawing order, back to front. An image that is moved comes to the front.
@@ -1436,7 +1493,8 @@ function drawingOrder(){
   return stack;
 }
 function frame(){
-  if (reading){ requestAnimationFrame(frame); return; }
+  const again = !frame.once; frame.once = false;
+  if (reading){ again && requestAnimationFrame(frame); return; }
   let moving = false;
   for (const it of items){
     const dx = it.tgt.x - it.cur.x, dy = it.tgt.y - it.cur.y;
@@ -1447,32 +1505,35 @@ function frame(){
     else { it.cur.x += dx*0.14; it.cur.y += dy*0.14; }
   }
   const nowView = [view.k, view.x, view.y, W, H, dpr, tileSize, items.length, hovered ? items.indexOf(hovered) : -1, redraws].join();
-  if (!moving && nowView === lastView){ requestAnimationFrame(frame); return; }
+  if (!moving && nowView === lastView){ again && requestAnimationFrame(frame); return; }
   lastView = nowView;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#FDFCFE"; ctx.fillRect(0, 0, W, H);
   ctx.setTransform(dpr*view.k, 0, 0, dpr*view.k, dpr*view.x, dpr*view.y);
   const x0 = -view.x/view.k, x1 = (W-view.x)/view.k;
   const y0 = -view.y/view.k, y1 = (H-view.y)/view.k;
+  ctx.imageSmoothingQuality = "high";
   const g = growth();
   for (const it of drawingOrder()){
     const w = it.dw*g, h = it.dh*g;
     if (!it.placed || it === hovered || it.cur.x + w/2 < x0 || it.cur.x - w/2 > x1 ||
         it.cur.y + h/2 < y0 || it.cur.y - h/2 > y1) continue;
-    ctx.drawImage(it.thumb, it.cur.x - w/2, it.cur.y - h/2, w, h);
+    ctx.drawImage(pictureFor(it, w*view.k), it.cur.x - w/2, it.cur.y - h/2, w, h);
   }
   // The image under the pointer is shown whole, above its neighbours.
   if (hovered && hovered.placed){
-    const big = Math.max(1.15, Math.min(3, 110/(Math.max(hovered.dw, hovered.dh)*g*view.k)));
+    const shown = Math.max(hovered.dw, hovered.dh)*g*view.k;
+    const big = shown > 160 ? 1 : Math.max(1.15, Math.min(3, 110/shown));
     const w = hovered.dw*g*big, h = hovered.dh*g*big, edge = 2/view.k;
     ctx.save();
     ctx.shadowColor = "rgba(23,20,66,.35)"; ctx.shadowBlur = 14*dpr;
     ctx.fillStyle = "#fff";
     ctx.fillRect(hovered.cur.x - w/2 - edge, hovered.cur.y - h/2 - edge, w + edge*2, h + edge*2);
     ctx.restore();
-    ctx.drawImage(hovered.thumb, hovered.cur.x - w/2, hovered.cur.y - h/2, w, h);
+    ctx.drawImage(pictureFor(hovered, w*view.k), hovered.cur.x - w/2, hovered.cur.y - h/2, w, h);
   }
-  requestAnimationFrame(frame);
+  drawNotes();
+  again && requestAnimationFrame(frame);
 }
 
 
@@ -1480,14 +1541,16 @@ function frame(){
 cv.addEventListener("wheel", function(e){
   e.preventDefault();
   const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-  const nk = Math.max(0.02, Math.min(50, view.k*Math.exp(-e.deltaY*0.0016)));
+  const nk = Math.max(Math.min(0.02, fitK), Math.min(maxZoom(), view.k*Math.exp(-e.deltaY*0.0016)));
   view.x = mx - (mx-view.x)*(nk/view.k);
   view.y = my - (my-view.y)*(nk/view.k);
   view.k = nk;
+  placeEditor();
 }, { passive:false });
 
 
 let dragging = false, moved = 0, lx = 0, ly = 0, held = null, movingImages = false, redraws = 0;
+let tool = "explore", drawKind = "circle";
 
 function toWorld(e){
   const r = cv.getBoundingClientRect();
@@ -1507,16 +1570,20 @@ function imageAt(p){
 function running(){ return !!(tsneJob && !tsneJob.finished && !tsneJob.cancelled); }
 
 cv.addEventListener("pointerdown", function(e){
+  if (e.button) return;
+  if (tool === "annotate"){ if (!running()) startNote(e); return; }
   dragging = true; moved = 0; lx = e.clientX; ly = e.clientY;
   held = movingImages && !running() ? imageAt(toWorld(e)) : null;
   if (held){
     const order = drawingOrder();
+    held.from = { x:held.tgt.x, y:held.tgt.y, index:order.indexOf(held) };
     order.push(order.splice(order.indexOf(held), 1)[0]);
     redraws++;
   }
   cv.setPointerCapture(e.pointerId); cv.classList.add("drag");
 });
 cv.addEventListener("pointermove", function(e){
+  if (tool === "annotate"){ continueNote(e); return; }
   if (!dragging){
     hovered = running() || e.pointerType === "touch" ? null : imageAt(toWorld(e));
     cv.classList.toggle("over", !!hovered);
@@ -1531,11 +1598,20 @@ cv.addEventListener("pointermove", function(e){
     held.tgt.x += dx/view.k; held.tgt.y += dy/view.k;
     held.cur.x = held.tgt.x; held.cur.y = held.tgt.y;
     redraws++;
-    document.getElementById("undoMoves").hidden = false;
   } else { hovered = null; view.x += dx; view.y += dy; }
 });
 function release(e){
+  if (tool === "annotate"){ finishNote(e); return; }
   if (!dragging) return;
+  if (held && moved >= 4){
+    const it = held, from = held.from, wasHome = !(held.home.x !== from.x || held.home.y !== from.y);
+    remember(function(){
+      it.tgt.x = from.x; it.tgt.y = from.y;
+      if (wasHome) it.home = null;
+      const order = drawingOrder();
+      order.splice(from.index, 0, order.splice(order.indexOf(it), 1)[0]);
+    });
+  }
   dragging = false; held = null; cv.classList.remove("drag");
   if (e.type === "pointerup" && moved < 4) inspect(e);
 }
@@ -1544,29 +1620,293 @@ cv.addEventListener("pointercancel", release);
 cv.addEventListener("pointerleave", function(){ hovered = null; });
 
 
+// Undo takes back one step at a time: a moved image or an annotation.
+const undoSteps = [];
+function remember(step){
+  undoSteps.push(step);
+  document.getElementById("undo").disabled = false;
+}
+function undo(){
+  closeEditor(true);
+  const step = undoSteps.pop();
+  if (step) step();
+  document.getElementById("undo").disabled = !undoSteps.length;
+  hovered = null; redraws++;
+}
+document.getElementById("undo").addEventListener("click", undo);
+window.addEventListener("keydown", function(e){
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName);
+  if (!typing && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && undoSteps.length){
+    e.preventDefault(); undo();
+  }
+});
+
+// A new arrangement starts without moves or annotations.
 function clearMoves(){
   hovered = null;
   items.forEach(function(it){ it.home = null; });
-  document.getElementById("undoMoves").hidden = true;
-}
-document.getElementById("undoMoves").addEventListener("click", function(){
-  items.forEach(function(it){ if (it.home){ it.tgt.x = it.home.x; it.tgt.y = it.home.y; } });
   stack = items.slice();
-  clearMoves();
-});
-document.getElementById("moveImages").addEventListener("click", function(){
-  movingImages = !movingImages;
-  this.classList.toggle("on", movingImages);
-  this.setAttribute("aria-pressed", String(movingImages));
+  closeEditor(true);
+  notes.length = 0; undoSteps.length = 0; drawing = null;
+  document.getElementById("undo").disabled = true;
+  setTool("explore");
+}
+
+function setTool(next){
+  closeEditor();
+  tool = next; movingImages = next === "move"; hovered = null;
+  [["explore", "explore"], ["moveImages", "move"], ["annotate", "annotate"]].forEach(function(pair){
+    const b = document.getElementById(pair[0]), on = pair[1] === next;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+  document.getElementById("annotateTools").hidden = next !== "annotate";
   cv.classList.toggle("moving", movingImages);
+  cv.classList.toggle("annotating", next === "annotate");
+  cv.classList.remove("over", "onnote");
+  redraws++;
+}
+function setDrawKind(next){
+  closeEditor();
+  drawKind = next;
+  document.querySelectorAll("#annotateTools button").forEach(function(b){
+    const on = b.dataset.draw === next;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+}
+
+
+/* ── annotations ─────────────────────────────────────────────────────────
+ * Circles, freehand lines and text, kept in the same coordinates as the
+ * images, so they stay on their cluster at every zoom level.              */
+const notes = [];
+let drawing = null, grabbed = null, editing = null;
+const noteEditor = document.getElementById("noteEditor"), noteText = document.getElementById("noteText");
+const NOTE_FONT = '600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif';
+
+function noteLines(text){
+  const lines = [];
+  let line = "";
+  text.split(/\s+/).forEach(function(word){
+    const longer = line ? line + " " + word : word;
+    if (line && ctx.measureText(longer).width > 230){ lines.push(line); line = word; } else line = longer;
+  });
+  lines.push(line);
+  return lines;
+}
+
+function tracePath(n){
+  const X = function(x){ return x*view.k + view.x; }, Y = function(y){ return y*view.k + view.y; };
+  ctx.beginPath();
+  if (n.kind === "circle"){
+    ctx.ellipse(X(n.x), Y(n.y), Math.max(1, n.rx*view.k), Math.max(1, n.ry*view.k), 0, 0, Math.PI*2);
+    return;
+  }
+  const p = n.points;
+  ctx.moveTo(X(p[0].x), Y(p[0].y));
+  for (let i = 1; i < p.length-1; i++)
+    ctx.quadraticCurveTo(X(p[i].x), Y(p[i].y), X((p[i].x+p[i+1].x)/2), Y((p[i].y+p[i+1].y)/2));
+  ctx.lineTo(X(p[p.length-1].x), Y(p[p.length-1].y));
+}
+
+function drawNotes(){
+  if (!notes.length && !drawing) return;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = ctx.lineJoin = "round";
+  const all = drawing ? notes.concat(drawing) : notes;
+  all.forEach(function(n){
+    if (n.kind === "text") return;
+    tracePath(n); ctx.strokeStyle = "#fff"; ctx.lineWidth = 6.5; ctx.stroke();
+    ctx.strokeStyle = "#171442"; ctx.lineWidth = 2.5; ctx.stroke();
+  });
+  ctx.font = NOTE_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  all.forEach(function(n){
+    n.box = null;
+    if (!n.text || n === editing) return;
+    const lines = noteLines(n.text);
+    const w = Math.max.apply(null, lines.map(function(l){ return ctx.measureText(l).width; })) + 20;
+    const h = lines.length*18 + 10;
+    const x = n.lx*view.k + view.x - w/2, y = n.ly*view.k + view.y - h/2;
+    n.box = { x:x, y:y, w:w, h:h };
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, 6); else ctx.rect(x, y, w, h);
+    ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.strokeStyle = "#171442"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#171442";
+    lines.forEach(function(l, i){ ctx.fillText(l, x + w/2, y + 14.5 + i*18); });
+  });
+  ctx.restore();
+}
+
+function labelAt(e){
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  for (let i = notes.length-1; i >= 0; i--){
+    const b = notes[i].box;
+    if (b && x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) return notes[i];
+  }
+  return null;
+}
+// A line or circle near the pointer, so one without a label can be reached too.
+function shapeAt(e){
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left)*dpr, y = (e.clientY - r.top)*dpr;
+  let found = null;
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineWidth = 14;
+  for (let i = notes.length-1; i >= 0 && !found; i--){
+    if (notes[i].kind === "text") continue;
+    tracePath(notes[i]);
+    if (ctx.isPointInStroke(x, y)) found = notes[i];
+  }
+  ctx.restore();
+  return found;
+}
+
+function startNote(e){
+  if (!noteEditor.hidden) closeEditor();
+  const p = toWorld(e), label = labelAt(e);
+  lx = e.clientX; ly = e.clientY; moved = 0;
+  cv.setPointerCapture(e.pointerId);
+  if (label){ grabbed = { note:label, from:{ x:label.lx, y:label.ly } }; return; }
+  if (drawKind === "circle") drawing = { kind:"circle", x:p.x, y:p.y, rx:0, ry:0, text:"", start:p };
+  else if (drawKind === "free") drawing = { kind:"free", points:[p], text:"" };
+  else drawing = { kind:"text", text:"", lx:p.x, ly:p.y };
+}
+
+function continueNote(e){
+  if (!drawing && !grabbed){ cv.classList.toggle("onnote", !!labelAt(e)); return; }
+  moved += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly);
+  const dx = (e.clientX - lx)/view.k, dy = (e.clientY - ly)/view.k;
+  lx = e.clientX; ly = e.clientY;
+  if (grabbed){
+    if (moved >= 4){ grabbed.note.lx += dx; grabbed.note.ly += dy; }
+  } else if (drawing.kind === "circle"){
+    const p = toWorld(e), s = drawing.start;
+    drawing.x = (p.x+s.x)/2; drawing.y = (p.y+s.y)/2;
+    drawing.rx = Math.abs(p.x-s.x)/2; drawing.ry = Math.abs(p.y-s.y)/2;
+  } else if (drawing.kind === "free"){
+    const fine = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    (fine.length ? fine : [e]).forEach(function(m){
+      const p = toWorld(m), last = drawing.points[drawing.points.length-1];
+      if (Math.hypot(p.x-last.x, p.y-last.y)*view.k > 2.5) drawing.points.push(p);
+    });
+  }
+  redraws++;
+}
+
+function finishNote(e){
+  if (grabbed){
+    const g = grabbed; grabbed = null;
+    if (moved >= 4){
+      remember(function(){ g.note.lx = g.from.x; g.note.ly = g.from.y; });
+      return;
+    }
+    openEditor(g.note);
+    return;
+  }
+  const n = drawing;
+  drawing = null; redraws++;
+  if (!n || e.type !== "pointerup") return;
+  if (n.kind !== "text" && moved < 8){   // a click, not a drawing
+    const near = shapeAt(e);
+    if (near) openEditor(near);
+    return;
+  }
+  if (n.kind === "circle"){ n.lx = n.x; n.ly = n.y - n.ry; delete n.start; }
+  if (n.kind === "free"){
+    if (n.points.length < 2) return;
+    const top = n.points.reduce(function(a, b){ return b.y < a.y ? b : a; });
+    const end = n.points[n.points.length-1], at = isClosed(n) ? top : end;
+    n.lx = at.x; n.ly = at.y;
+  }
+  if (n.kind !== "text"){
+    notes.push(n);
+    remember(function(){ const i = notes.indexOf(n); if (i >= 0) notes.splice(i, 1); });
+  }
+  openEditor(n);
+}
+
+function openEditor(n){
+  editing = n; noteEditor.hidden = false;
+  noteText.value = n.text;
+  noteText.placeholder = n.kind === "text" ? "Write a note" : "Name it (optional)";
+  document.getElementById("noteDelete").hidden = notes.indexOf(n) < 0;
+  placeEditor(); redraws++;
+  noteText.focus();
+}
+function placeEditor(){
+  if (!editing) return;
+  const w = noteEditor.offsetWidth, h = noteEditor.offsetHeight;
+  noteEditor.style.left = Math.max(8, Math.min(W-w-8, editing.lx*view.k + view.x - w/2)) + "px";
+  noteEditor.style.top = Math.max(8, Math.min(H-h-8, editing.ly*view.k + view.y - h/2)) + "px";
+}
+function closeEditor(cancel){
+  const n = editing;
+  if (!n) return;
+  editing = null; noteEditor.hidden = true; redraws++;
+  const text = noteText.value.trim(), before = n.text;
+  if (cancel || text === before) return;
+  if (!text && n.kind === "text"){ deleteNote(n); return; }
+  n.text = text;
+  if (notes.indexOf(n) < 0){
+    notes.push(n);
+    remember(function(){ const i = notes.indexOf(n); if (i >= 0) notes.splice(i, 1); });
+  } else remember(function(){ n.text = before; });
+}
+function deleteNote(n){
+  const i = notes.indexOf(n);
+  if (i < 0) return;
+  notes.splice(i, 1);
+  remember(function(){ notes.splice(i, 0, n); });
+}
+document.getElementById("noteDone").addEventListener("click", function(){ closeEditor(); });
+document.getElementById("noteDelete").addEventListener("click", function(){
+  const n = editing; closeEditor(true); if (n) deleteNote(n); redraws++;
 });
+noteText.addEventListener("keydown", function(e){
+  if (e.key === "Enter") closeEditor(); else if (e.key === "Escape") closeEditor(true);
+});
+
+document.getElementById("explore").addEventListener("click", function(){ setTool("explore"); });
+document.getElementById("moveImages").addEventListener("click", function(){ setTool("move"); });
+document.getElementById("annotate").addEventListener("click", function(){ setTool("annotate"); });
+document.querySelectorAll("#annotateTools button").forEach(function(b){
+  b.addEventListener("click", function(){ setDrawKind(b.dataset.draw); });
+});
+setDrawKind("circle");
+
+// A freehand line that returns near its start encloses an area.
+function isClosed(n){
+  const p = n.points, a = p[0], b = p[p.length-1];
+  const xs = p.map(function(q){ return q.x; }), ys = p.map(function(q){ return q.y; });
+  const size = Math.hypot(Math.max.apply(null, xs)-Math.min.apply(null, xs), Math.max.apply(null, ys)-Math.min.apply(null, ys));
+  return p.length > 7 && Math.hypot(a.x-b.x, a.y-b.y) < size*0.2;
+}
+// Which circles and closed shapes hold this position? Used by Save layout.
+function notesAround(x, y){
+  const names = [];
+  notes.forEach(function(n, i){
+    let inside = false;
+    if (n.kind === "circle") inside = Math.pow((x-n.x)/(n.rx||1), 2) + Math.pow((y-n.y)/(n.ry||1), 2) <= 1;
+    else if (n.kind === "free" && isClosed(n)){
+      const p = n.points;
+      for (let a = 0, b = p.length-1; a < p.length; b = a++)
+        if ((p[a].y > y) !== (p[b].y > y) && x < (p[b].x-p[a].x)*(y-p[a].y)/(p[b].y-p[a].y) + p[a].x) inside = !inside;
+    }
+    if (inside) names.push(n.text || (n.kind === "circle" ? "circle " : "shape ") + (i+1));
+  });
+  return names.join("; ");
+}
+function mayDropNotes(what){
+  closeEditor();
+  return !notes.length || confirm(what + " removes your " + (notes.length === 1 ? "annotation" : nf(notes.length) + " annotations") +
+    ". To keep a copy, press Cancel and use Save view first.");
+}
 
 
 function inspect(e){
   const it = imageAt(toWorld(e));
   if (!it) return;
   const d = document.getElementById("detail");
-  d.querySelector("img").src = it.url;
+  d.querySelector("img").src = it.full ? fullUrl(it) : it.url;
   d.querySelector(".meta").textContent =
     it.name + " · " + (it.origin === "own" ? "your image" : "collection") +
     " · " + (items.indexOf(it)+1) + " of " + items.length;
@@ -1591,6 +1931,7 @@ setMode(mode);
 
 
 document.getElementById("run").addEventListener("click", function(){
+  if (!mayDropNotes("A new arrangement")) return;
   layoutCache = {};
   buildLayout(mode);
 });
@@ -1598,7 +1939,8 @@ document.getElementById("run").addEventListener("click", function(){
 
 function clearCanvas(){
   stopLayout();
-  items.forEach(function(it){ URL.revokeObjectURL(it.url); });
+  items.forEach(function(it){ URL.revokeObjectURL(it.url); if (it.fullUrl) URL.revokeObjectURL(it.fullUrl); });
+  sharp.clear();
   items.length = 0; sources.length = 0; layoutCache = {}; legendEl.textContent = "";
   loadedIds.clear();
   selectedId = null;
@@ -1607,7 +1949,7 @@ function clearCanvas(){
   afterItemsChanged();
   document.getElementById("stepShare").classList.add("off");
   document.getElementById("canvasTools").hidden = true;
-  hovered = null;
+  clearMoves();
   emptyEl.textContent = "Drop a folder or a JSON file anywhere, then press Run.";
   emptyEl.classList.remove("hide");
   say("");
@@ -1615,8 +1957,8 @@ function clearCanvas(){
   showLoadReport([]);
 }
 
-document.getElementById("clear").addEventListener("click", clearCanvas);
-document.getElementById("clearCollections").addEventListener("click", clearCanvas);
+document.getElementById("clear").addEventListener("click", function(){ if (mayDropNotes("Clearing the canvas")) clearCanvas(); });
+document.getElementById("clearCollections").addEventListener("click", function(){ if (mayDropNotes("Clearing the canvas")) clearCanvas(); });
 
 
 const zone = document.getElementById("zone"), pick = document.getElementById("pick");
@@ -1660,16 +2002,19 @@ window.addEventListener("drop", async function(e){
 
 
 document.getElementById("expPng").addEventListener("click", function(){
+  closeEditor(); hovered = null; redraws++; lastView = "";
+  frame.once = true; frame();
   try { download(cv.toDataURL("image/png"), "cil-" + mode + ".png"); }
   catch (err) { say("Could not export this view."); }
 });
 document.getElementById("expCsv").addEventListener("click", function(){
   if (!items.length) return;
-  const rows = ["id,x,y,origin,file,moved"];
+  closeEditor();
+  const rows = ["id,x,y,origin,file,moved,annotation"];
   items.forEach(function(it, i){
     rows.push((i+1) + "," + (it.tgt.x/worldWidth).toFixed(5) + "," +
       (it.tgt.y/worldHeight).toFixed(5)
-      + "," + it.origin + ',"' + it.name.replace(/"/g, '""') + '",' + (it.home ? "yes" : "no"));
+      + "," + it.origin + ',"' + it.name.replace(/"/g, '""') + '",' + (it.home ? "yes" : "no") + ',"' + notesAround(it.tgt.x, it.tgt.y).replace(/"/g, '""') + '"');
   });
   download("data:text/csv;charset=utf-8," + encodeURIComponent(rows.join("\n")),
            "cil-layout-" + mode + ".csv");
@@ -1850,7 +2195,7 @@ async function selectAndLoad(c){
   say('Loading "' + collectionTitle(c) + '"…');
   const report = [];
   let loaded = 0, seen = 0;
-  const LOAD_CONCURRENCY = 6; // fetch several thumbnails in parallel instead of one at a time
+  const LOAD_CONCURRENCY = 24; // fetch several thumbnails in parallel instead of one at a time
   try {
     const files = Array.isArray(c.files) && c.files.length ? c.files : [c.file];
     outer: for (const filename of files){
@@ -1864,13 +2209,11 @@ async function selectAndLoad(c){
           break outer;
         }
         const batch = images.slice(i, i + LOAD_CONCURRENCY);
-        say("Loading collection… " + Math.min(seen + batch.length, c.count) + "/" + c.count);
+        say("Loading collection… " + nf(Math.min(seen + batch.length, c.count)) + " of " + nf(c.count));
         const results = await Promise.all(batch.map(async (im) => {
           seen++;
           try {
-            const blob = await (await fetch(im.data)).blob();
-            const item = await makeItem(
-              new File([blob], c.id + "/" + im.name, { type: blob.type || im.mime || "image/jpeg" }), "collection");
+            const item = await itemFromDataUrl({ name: c.id + "/" + im.name, data: im.data }, "collection");
             return { ok: true, item };
           } catch (err){
             return { ok: false, name: im.name };
@@ -1894,6 +2237,8 @@ async function selectAndLoad(c){
       (report.length ? " · " + report.length + " warning" + (report.length === 1 ? "" : "s") : "");
     showLoadReport(report);
     renderPicker();
+    if (c.rights === "collected") document.getElementById("collNote").textContent =
+      "These images were collected for research and teaching. They are not under CC BY 4.0.";
     afterItemsChanged();
   } catch (err) {
     say('Could not load "' + collectionTitle(c) + '".');

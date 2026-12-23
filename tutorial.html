@@ -300,7 +300,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           start from a folder or from a CSV of image links, then press
           <strong>Download JSON file</strong>. The file holds a small copy of every image as a data
           URL, so it opens much faster than the folder and can be shared with a whole class.
-          Choose 256 px for sharper images when you zoom in, or 128 px for older laptops.</p>
+          Choose 256 px for most collections, 512 px to look closely at single images, or 128 px for older laptops.</p>
         <p>Any other JSON file works too, as long as each record holds an image as a data URL.
           Links to images are not enough. Animated GIFs become still images in ImgNetMaker&rsquo;s
           file.</p>
@@ -445,11 +445,16 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           <thead><tr><th>Gesture</th><th>What it does</th></tr></thead>
           <tbody>
             <tr><td class="k">Scroll / pinch</td>
-              <td>Zooms about the pointer. In Similarity and Content, overlapping images come apart as you zoom in</td></tr>
+              <td>Zooms about the pointer. In Similarity and Content, overlapping images come apart as you zoom in. The closest view fills the canvas with one image, at full sharpness</td></tr>
             <tr><td class="k">Drag</td><td>Pans the view</td></tr>
             <tr><td class="k">Point at a thumbnail</td><td>Brings it in front of its neighbours</td></tr>
             <tr><td class="k">Move images</td><td>Switch this on, top right, to drag images aside and see
-              what is underneath. Undo moves puts them back</td></tr>
+              what is underneath</td></tr>
+            <tr><td class="k">Annotate</td><td><strong>Circle</strong>: drag around a cluster.
+              <strong>Freehand</strong>: draw any shape or path. <strong>Text</strong>: click where a note should go.
+              Drag a label to move it; click it to edit or delete it</td></tr>
+            <tr><td class="k">Undo</td><td>Takes back one step at a time, moved images and annotations alike.
+              Ctrl+Z or Cmd+Z does the same</td></tr>
             <tr><td class="k">Click a thumbnail</td>
               <td>Opens it large, with its filename, whether it is yours or from a collection, and
                 its position in the set</td></tr>
@@ -460,6 +465,9 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
         <p>On a mixed canvas, step 1 counts how many images are yours and how many come from a
           collection. Click any thumbnail to see which of the two it is; <strong>Save
           layout</strong> records it for every image.</p>
+        <p>Annotations stay on their images as you zoom, and <strong>Save view</strong> includes them
+          in the picture. They belong to one arrangement: pressing Run again removes them, after asking you.
+          <strong>Explore</strong> brings back dragging and clicking.</p>
         <p><strong>Clear canvas</strong>, at the foot of step 1, empties everything and returns
           the tool to its starting state.</p>
       </section>
@@ -540,7 +548,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             <h3>Save layout</h3>
             <p>A CSV of the arrangement: one row per image with its position as x and y between 0
               and 1, whether it is yours or from a collection, and its filename. Enough to rebuild
-              or re-plot the arrangement elsewhere.</p>
+              or re-plot the arrangement elsewhere. It also marks the images you moved by hand, and those inside a circle or closed shape you drew, by its label.</p>
           </div>
         </div>
 

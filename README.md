@@ -85,6 +85,8 @@ A t-SNE map should not, however, be read as a precise geographical map of simila
 
 In the Collective Image Lab, images are shown at their t-SNE positions, so thumbnails in dense clusters overlap. Pushing them apart would dissolve the clusters. To see what lies underneath, zoom in (distances grow faster than thumbnails), point at an image to bring it forward, or switch on **Move images** and drag it aside. Moved images are marked in the file from **Save layout**, so the computed arrangement and the reader's changes stay distinguishable.
 
+**Annotate** adds circles, freehand lines and text to the canvas. They are part of the picture from **Save view**, and the `annotation` column in **Save layout** names the circles or closed shapes each image falls inside.
+
 **In short:**
 `image features → similarity relationships → t-SNE → 2D neighbourhood map`
 

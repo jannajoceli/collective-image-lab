@@ -1404,18 +1404,23 @@ async function ensureContentModel(){
   return contentModel;
 }
 
-// Reads the images in small groups, which is much faster than one by one.
-// Results stay with each image, so later runs skip this step.
+// Reads the images in small groups, which is faster than one by one. The group
+// grows from 1 to 16 only while each takes under 0.2 s, so the page also stays
+// usable on computers without a graphics card. Results stay with each image:
+// later runs skip this step, and a stopped run continues where it was.
 async function ensureContentEmbeddings(list, onProgress, job){
   const model = await ensureContentModel();
-  const SIDE = 224, GROUP = 16;
+  const SIDE = 224;
+  let size = 1;
   const todo = list.filter(function(it){ return !it.contentFeat; });
   const sheet = document.createElement("canvas");
   const sx = sheet.getContext("2d", { willReadFrequently:true });
-  const started = Date.now();
-  for (let i = 0; i < todo.length; i += GROUP){
+  let perImage = 0;
+  onProgress(0, todo.length, 0);
+  await new Promise(function(r){ setTimeout(r, 30); });
+  for (let i = 0; i < todo.length;){
     if (job.cancelled) return;
-    const group = todo.slice(i, i+GROUP);
+    const group = todo.slice(i, i+size), started = performance.now();
     sheet.width = SIDE; sheet.height = SIDE*group.length;
     group.forEach(function(it, k){ sx.drawImage(it.thumb, 0, SIDE*k, SIDE, SIDE); });
     const out = tf.tidy(function(){
@@ -1425,9 +1430,16 @@ async function ensureContentEmbeddings(list, onProgress, job){
     const values = await out.data(), dim = values.length/group.length;
     out.dispose();
     group.forEach(function(it, k){ it.contentFeat = Float32Array.from(values.subarray(k*dim, (k+1)*dim)); });
-    const done = i + group.length;
-    onProgress(done, todo.length, (Date.now()-started)/done*(todo.length-done)/1000);
-    await new Promise(function(r){ setTimeout(r, 0); });
+    const took = performance.now()-started;
+    // The first group also prepares the model, so it says nothing about speed.
+    if (i > 0){
+      perImage = perImage ? perImage*0.8 + took/group.length*0.2 : took/group.length;
+      if (took < 200 && size < 16) size *= 2;
+      else if (took > 500 && size > 1) size /= 2;
+    }
+    i += group.length;
+    onProgress(i, todo.length, perImage*(todo.length-i)/1000);
+    await new Promise(function(r){ setTimeout(r, 10); });
   }
 }
 

@@ -378,19 +378,19 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             <p>Describes each image by colour and layout &mdash; a 12&times;12 grid of pixel
               values plus a 24-bin hue histogram &mdash; and maps those descriptions with t-SNE,
               which pulls images with similar descriptions into neighbourhoods.</p>
-            <span class="cap">Up to 1,000 images</span>
+            <span class="cap">Up to 3,000 images</span>
           </div>
           <div class="panel mode">
             <h3>Content</h3>
             <p>Passes each thumbnail through MobileNet, a small pretrained network, and uses the
               layer just before its final guess &mdash; roughly a thousand numbers describing what
               the network noticed &mdash; as the input to the same t-SNE.</p>
-            <span class="cap">Up to 250 images &middot; first run needs the network</span>
+            <span class="cap">Up to 3,000 images &middot; first run needs the network</span>
           </div>
           <div class="panel mode">
             <h3>Hue</h3>
-            <p>Sorts images by average hue, ties broken by lightness, and lays them out as an
-              ordered contact sheet. No clustering, no randomness: the same set gives the same
+            <p>Sorts images by average hue, ties broken by lightness, and lays them out in
+              rows, like a photo library. No clustering, no randomness: the same set gives the same
               sheet every time.</p>
             <span class="cap">Up to 3,000 images</span>
           </div>
@@ -417,15 +417,16 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           it moves them on screen without changing the similarity that was computed.</p>
         <p>The first time <strong>Content</strong> runs in a session it downloads the model
           (a few megabytes) and reads every image through it, so it takes noticeably longer than
-          later runs. That first run needs a working connection; after it, everything is local
+          later runs: a few minutes for a very large collection on a modest laptop. The status box
+          counts the images and estimates the time left. That first run needs a working connection; after it, everything is local
           again. If the download fails, the status box says so and Similarity and Hue carry on
           working.</p>
 
         <div class="notice am">
-          <p><strong>Content is switched off above 250 images, and Similarity above 1,000.</strong>
-            The buttons disable themselves and an amber notice says which arrangements remain.
-            Above 1,000 images, that is Hue. If a session needs Similarity or Content on
-            a large set, split the images into smaller batches rather than trying to force it.</p>
+          <p><strong>Large collections take longer.</strong> Similarity and Content compare every
+            image with every other: a second or two for a few hundred images, but around 20 seconds
+            or more for 3,000. Keep the tab open while they run. Pressing Run again, or clearing
+            the canvas, stops the current one.</p>
         </div>
 
         <p>All three arrangements are calculated from a representative static frame. They analyse
@@ -470,10 +471,10 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
         <table>
           <thead><tr><th>View</th><th>Ceiling</th><th>Above the ceiling</th></tr></thead>
           <tbody>
-            <tr><td>Similarity</td><td class="n">1,000</td>
-              <td>Disabled; the interface directs users to Hue</td></tr>
-            <tr><td>Content</td><td class="n">250</td>
-              <td>Disabled; the interface directs users to Similarity or Hue</td></tr>
+            <tr><td>Similarity</td><td class="n">3,000</td>
+              <td>&mdash;</td></tr>
+            <tr><td>Content</td><td class="n">3,000</td>
+              <td>&mdash;</td></tr>
             <tr><td>Hue</td><td class="n">3,000</td><td>&mdash;</td></tr>
             <tr><td>Collection or canvas</td><td class="n">3,000</td>
               <td>Loading stops at the limit and says so</td></tr>

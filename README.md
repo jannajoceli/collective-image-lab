@@ -38,9 +38,10 @@ This software licence **does not extend to contributed images or third-party mat
 The recommended supported capacity is **3,000 images per collection/canvas**:
 
 - **Hue:** up to 3,000.
-- **Similarity:** exact t-SNE up to 1,000. Above that, the interface explains
-  that the quadratic calculation is too heavy and asks users to use Hue.
-- **Content:** up to 250, since a model also reads every image.
+- **Similarity:** up to 3,000. It compares every image with every other, so very
+  large collections take around 20 seconds or more.
+- **Content:** up to 3,000. A model reads every image first, so the first run can
+  take a few minutes for large collections.
   The first use in a session also needs a network connection, to download the
   small pretrained model that reads each image's content.
 - **Lab uploads:** a folder (best under 500 images), a JSON file with the images
@@ -87,7 +88,7 @@ In the Collective Image Lab, the original t-SNE positions are followed by a smal
 **In short:**
 `image features → similarity relationships → t-SNE → 2D neighbourhood map → spacing for viewing`
 
-**Supported capacity:** exact t-SNE is used for collections of up to **1,000 images**.
+**Supported capacity:** up to **3,000 images**. The layout runs in the background of the page. Attraction uses each image's nearest neighbours, as in van der Maaten (2014); repulsion is computed exactly over all pairs.
 
 ### Content · MobileNet embeddings
 
@@ -106,7 +107,7 @@ The model (a few megabytes) is downloaded from a public CDN the first time Conte
 **In short:**
 `image → MobileNet (pretrained CNN) → content embedding → t-SNE → 2D neighbourhood map → spacing for viewing`
 
-**Supported capacity:** Content can arrange up to **250 images**, because the model reads each one first.
+**Supported capacity:** up to **3,000 images**.
 
 ### Hue
 
@@ -131,14 +132,15 @@ The arrangements should be understood as different ways of *making a collection 
 
 | Arrangement    | Organising principle                                    | Useful for exploring                                                | Max images |
 | -------------- | -------------------------------------------------------- | -------------------------------------------------------------------- | ---------- |
-| **Similarity** | Relationships between colour/pixel-based representations | Neighbourhoods, clusters, colour-driven visual affinities, outliers  | 1,000      |
-| **Content**    | Relationships between MobileNet content embeddings        | Neighbourhoods based on subject and composition, independent of colour | 250        |
+| **Similarity** | Relationships between colour/pixel-based representations | Neighbourhoods, clusters, colour-driven visual affinities, outliers  | 3,000      |
+| **Content**    | Relationships between MobileNet content embeddings        | Neighbourhoods based on subject and composition, independent of colour | 3,000      |
 | **Hue**        | Colour hue                                                | Colour patterns, gradients, repetition and contrast                  | 3,000      |
 
 
 ### References
 
 * van der Maaten, L. & Hinton, G. (2008). *Visualizing Data using t-SNE*. **Journal of Machine Learning Research, 9**, 2579–2605.
+* van der Maaten, L. (2014). *Accelerating t-SNE using Tree-Based Algorithms*. **Journal of Machine Learning Research, 15**, 3221–3245.
 * Wattenberg, M., Viégas, F. & Johnson, I. (2016). *How to Use t-SNE Effectively*. **Distill, 1**(10). DOI: 10.23915/distill.00002.
 * Sandler, M., Howard, A., Zhu, M., Zhmoginov, A. & Chen, L.-C. (2018). *MobileNetV2: Inverted Residuals and Linear Bottlenecks*. **CVPR 2018**, 4510–4520.
 * Howard, A.G. et al. (2017). *MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications*. arXiv:1704.04861.

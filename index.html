@@ -154,8 +154,10 @@ canvas.drag{cursor:grabbing}
 #status{position:absolute;left:20px;bottom:20px;background:#fff;border:1px solid var(--line);
   border-radius:8px;padding:8px 13px;color:var(--ink2);font-size:12.5px}
 #status.hide{display:none}
-#legend{position:absolute;right:20px;bottom:20px;font-family:var(--mono);font-size:10px;
-  letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-align:right}
+#legend{position:absolute;right:12px;bottom:8px;font-family:var(--mono);font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);text-align:right;
+  background:rgba(253,252,254,.9);padding:4px 8px;border-radius:6px}
+#legend:empty{display:none}
 
 
 #detail{position:fixed;inset:0;z-index:40;background:rgba(23,20,66,.93);display:none;
@@ -412,10 +414,11 @@ canvas.drag{cursor:grabbing}
       </div>
       <button class="go" id="run">Run</button>
       <p class="hint" style="margin-top:9px">Similarity and Content will not come out
-      identical twice. Hue will. Hue supports 3,000 images,
-      Similarity 1,000 and Content 250. Content compares what's <i>in</i> each image (a small pretrained
-      model downloaded once, on first use) rather than its colours — the first run
-      needs a network connection and a few extra seconds.</p>
+      identical twice. Hue will. All three support up to 3,000 images; above 1,000,
+      Similarity and Content take longer. Content compares what's <i>in</i> each image
+      (a small pretrained model downloaded once, on first use) rather than its colours.
+      Its first run needs a network connection and reads every image, which can take a
+      few minutes for large collections.</p>
     </div>
 
 
@@ -455,8 +458,8 @@ canvas.drag{cursor:grabbing}
 /* ═══ EDIT THESE ═══════════════════════════════════════════════════════ */
 const UPLOAD_URL = "https://forms.gle/5afGnXjzx4ph5Mtm6";
 const MAX_IMAGES = 3000;
-const MAX_SIMILARITY = 1000;   // colour similarity (t-SNE)
-const MAX_CONTENT = 250;       // content (model reads every image first)
+const MAX_SIMILARITY = 3000;   // colour similarity (t-SNE)
+const MAX_CONTENT = 3000;      // content (a model reads every image first)
 /* ═════════════════════════════════════════════════════════════════════ */
 
 
@@ -890,6 +893,7 @@ function makeItem(file, origin){
 
 
 function afterItemsChanged(){
+  if (tsneJob && !tsneJob.finished){ stopLayout(); say(""); }
   layoutCache = {};
   const own = items.filter(function(i){ return i.origin === "own"; }).length;
   document.getElementById("cntOwn").textContent = nf(own);
@@ -956,115 +960,156 @@ function features(canvas){
 }
 
 
-/* ── t-SNE ───────────────────────────────────────────────────────────── */
+/* ── t-SNE ─────────────────────────────────────────────────────────────
+ * Runs in a background worker, so the page stays responsive. The attraction
+ * between images uses each image's nearest neighbours (three times the
+ * perplexity), as in van der Maaten (2014); the repulsion is exact, over all
+ * pairs. Up to 67 images this is the same as comparing every pair.
+ * tsnePrepare, tsneStep and spaceSimilarityLayout must not use anything
+ * outside themselves: they are copied into the worker as text.             */
 function tsnePrepare(X, perpWanted){
-  if (perpWanted === undefined) perpWanted = 22;
   const n = X.length, dim = X[0].length;
-  const perp = Math.max(2, Math.min(perpWanted, Math.floor((n-1)/3)));
+  const perp = Math.max(2, Math.min(perpWanted || 22, Math.floor((n-1)/3)));
+  const K = Math.min(n-1, Math.ceil(perp*3));
 
+  const F = new Float32Array(n*dim);
+  for (let i = 0; i < n; i++) F.set(X[i], i*dim);
 
-  const D = new Float64Array(n*n);
+  // Squared distances, each pair stored once: row i holds the pairs (i, j < i).
+  const D = new Float32Array(n*(n-1)/2);
   let dsum = 0;
-  for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++){
-    let s = 0; const a = X[i], b = X[j];
-    for (let k = 0; k < dim; k++){ const d = a[k] - b[k]; s += d*d; }
-    D[i*n+j] = s; D[j*n+i] = s; dsum += s;
+  for (let i = 1, at = 0; i < n; i++){
+    const a = i*dim;
+    for (let j = 0; j < i; j++, at++){
+      const b = j*dim;
+      let s = 0, k = 0;
+      for (; k+3 < dim; k += 4){
+        const d0 = F[a+k]-F[b+k], d1 = F[a+k+1]-F[b+k+1], d2 = F[a+k+2]-F[b+k+2], d3 = F[a+k+3]-F[b+k+3];
+        s += d0*d0 + d1*d1 + d2*d2 + d3*d3;
+      }
+      for (; k < dim; k++){ const d = F[a+k] - F[b+k]; s += d*d; }
+      D[at] = s; dsum += s;
+    }
   }
-  // Rescale so the mean squared distance is 1. Without this, a few hundred
-  // feature dimensions push exp(-D*beta) below double precision, whole rows of
-  // P collapse to zero, and the unattached points fly off and squash the map.
-  const dmean = n > 1 ? dsum/(n*(n-1)/2) : 1;
-  if (dmean > 0) for (let i = 0; i < n*n; i++) D[i] /= dmean;
+  // Rescale so the mean squared distance is 1; otherwise a few hundred feature
+  // dimensions push exp(-D*beta) below double precision.
+  const dmean = D.length ? dsum/D.length : 1;
 
-
-  const P = new Float64Array(n*n), logU = Math.log(perp), row = new Float64Array(n);
+  const near = new Int32Array(n*K), P = new Float64Array(n*K);
+  const row = new Float64Array(n), logU = Math.log(perp);
   for (let i = 0; i < n; i++){
+    for (let j = 0; j < n; j++){
+      row[j] = j === i ? Infinity : (j < i ? D[i*(i-1)/2+j] : D[j*(j-1)/2+i])/(dmean || 1);
+    }
+    // The K nearest: find the K-th distance, then collect.
+    const sorted = Float64Array.from(row).sort(), cut = sorted[K-1], least = sorted[0];
+    let c = 0;
+    for (let j = 0; j < n && c < K; j++) if (row[j] < cut) near[i*K + c++] = j;
+    for (let j = 0; j < n && c < K; j++) if (row[j] === cut && j !== i) near[i*K + c++] = j;
+
     let beta = 1, lo = -Infinity, hi = Infinity;
     for (let t = 0; t < 60; t++){
-      let sum = 0;
-      for (let j = 0; j < n; j++){
-        if (j === i){ row[j] = 0; continue; }
-        const p = Math.exp(-D[i*n+j]*beta); row[j] = p; sum += p;
+      let sum = 0, weighted = 0;
+      for (let k = 0; k < K; k++){
+        const d = row[near[i*K+k]] - least, p = Math.exp(-d*beta);
+        P[i*K+k] = p; sum += p; weighted += d*p;
       }
-      let Hh = 0;
-      if (sum > 1e-300){
-        for (let j = 0; j < n; j++){
-          row[j] /= sum;
-          if (row[j] > 1e-12) Hh -= row[j]*Math.log(row[j]);
-        }
-      } else {
-        const u = 1/(n-1);
-        for (let j = 0; j < n; j++) row[j] = (j === i) ? 0 : u;
-        Hh = Math.log(n-1);
-      }
-      const diff = Hh - logU;
+      const H = Math.log(sum) + beta*weighted/sum;
+      for (let k = 0; k < K; k++) P[i*K+k] /= sum;
+      const diff = H - logU;
       if (Math.abs(diff) < 1e-5) break;
-      if (diff > 0){ lo = beta; beta = (hi === Infinity) ? beta*2 : (beta+hi)/2; }
-      else { hi = beta; beta = (lo === -Infinity) ? beta/2 : (beta+lo)/2; }
+      if (diff > 0){ lo = beta; beta = hi === Infinity ? beta*2 : (beta+hi)/2; }
+      else { hi = beta; beta = lo === -Infinity ? beta/2 : (beta+lo)/2; }
     }
-    for (let j = 0; j < n; j++) P[i*n+j] = row[j];
   }
 
-
-  const Pm = new Float64Array(n*n); let tot = 0;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
-    const v = P[i*n+j] + P[j*n+i]; Pm[i*n+j] = v; tot += v;
+  // Make the relation mutual: one weight per pair of neighbours.
+  const pairs = new Map();
+  for (let i = 0; i < n; i++) for (let k = 0; k < K; k++){
+    const j = near[i*K+k], key = i < j ? i*n+j : j*n+i;
+    pairs.set(key, (pairs.get(key) || 0) + P[i*K+k]/(2*n));
   }
-  for (let i = 0; i < n*n; i++) Pm[i] = Math.max(Pm[i]/(tot||1), 1e-12);
+  const m = pairs.size, A = new Int32Array(m), B = new Int32Array(m), W = new Float64Array(m);
+  let e = 0;
+  pairs.forEach(function(v, key){ A[e] = Math.floor(key/n); B[e] = key % n; W[e++] = v; });
 
-
-  const Y = [], iY = [], gains = [];
-  const g = () => {
+  const gauss = function(){
     let u, v, s;
     do { u = Math.random()*2-1; v = Math.random()*2-1; s = u*u + v*v; } while (s === 0 || s >= 1);
     return u*Math.sqrt(-2*Math.log(s)/s);
   };
-  for (let i = 0; i < n; i++){ Y.push([g()*1e-4, g()*1e-4]); iY.push([0,0]); gains.push([1,1]); }
-  return { n:n, Pm:Pm, Y:Y, iY:iY, gains:gains };
+  const x = new Float64Array(n), y = new Float64Array(n);
+  for (let i = 0; i < n; i++){ x[i] = gauss()*1e-4; y[i] = gauss()*1e-4; }
+  return { n:n, A:A, B:B, W:W, x:x, y:y,
+    vx:new Float64Array(n), vy:new Float64Array(n), gx:new Float64Array(n), gy:new Float64Array(n),
+    ax:new Float64Array(n).fill(1), ay:new Float64Array(n).fill(1) };
 }
 
 
-const GAIN_MAX = 8, STEP_MAX = 25;
-
-
 function tsneStep(S, iter){
-  const n = S.n, Pm = S.Pm, Y = S.Y, iY = S.iY, gains = S.gains;
-  const ex = iter < 100 ? 4 : 1, mom = iter < 250 ? 0.5 : 0.8, lr = 200;
-  const num = new Float64Array(n*n); let qs = 0;
-  for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++){
-    const dx = Y[i][0]-Y[j][0], dy = Y[i][1]-Y[j][1], v = 1/(1 + dx*dx + dy*dy);
-    num[i*n+j] = v; num[j*n+i] = v; qs += 2*v;
-  }
-  if (qs < 1e-12) qs = 1e-12;
-  let mx = 0, my = 0;
-  for (let i = 0; i < n; i++){
-    let gx = 0, gy = 0;
-    for (let j = 0; j < n; j++){
-      if (i === j) continue;
-      const mul = (ex*Pm[i*n+j] - num[i*n+j]/qs)*num[i*n+j];
-      gx += mul*(Y[i][0]-Y[j][0]); gy += mul*(Y[i][1]-Y[j][1]);
+  const GAIN_MAX = 8, STEP_MAX = 25;
+  const n = S.n, x = S.x, y = S.y, gx = S.gx, gy = S.gy;
+  const ex = iter < 100 ? 4 : 1, mom = iter < 250 ? 0.5 : 0.8, lr = Math.max(200, n/6);
+  gx.fill(0); gy.fill(0);
+
+  let Z = 0;
+  for (let i = 1; i < n; i++){
+    const xi = x[i], yi = y[i];
+    let fx = 0, fy = 0;
+    for (let j = 0; j < i; j++){
+      const dx = xi - x[j], dy = yi - y[j], q = 1/(1 + dx*dx + dy*dy), qq = q*q;
+      Z += q;
+      const px = qq*dx, py = qq*dy;
+      fx += px; fy += py; gx[j] += px; gy[j] += py;
     }
-    gx *= 4; gy *= 4;
-    // Gains and step size must both be bounded. Unbounded adaptive gains
-    // compound across iterations until the coordinates overflow, after which
-    // 1/(1+d^2) underflows to zero, every gradient vanishes and the layout
-    // freezes in a scrambled state that still looks plausible.
-    gains[i][0] = Math.min(GAIN_MAX, Math.max(0.01,
-      (gx>0) !== (iY[i][0]>0) ? gains[i][0]+0.2 : gains[i][0]*0.8));
-    gains[i][1] = Math.min(GAIN_MAX, Math.max(0.01,
-      (gy>0) !== (iY[i][1]>0) ? gains[i][1]+0.2 : gains[i][1]*0.8));
-    let sx = mom*iY[i][0] - lr*gains[i][0]*gx;
-    let sy = mom*iY[i][1] - lr*gains[i][1]*gy;
+    gx[i] -= fx; gy[i] -= fy;
+  }
+  Z = Math.max(1e-12, Z*2);
+  for (let i = 0; i < n; i++){ gx[i] /= Z; gy[i] /= Z; }
+
+  const A = S.A, B = S.B, W = S.W;
+  for (let e = 0; e < W.length; e++){
+    const i = A[e], j = B[e], dx = x[i] - x[j], dy = y[i] - y[j];
+    const f = ex*W[e]/(1 + dx*dx + dy*dy);
+    gx[i] += f*dx; gy[i] += f*dy; gx[j] -= f*dx; gy[j] -= f*dy;
+  }
+
+  // Gains and step size must both be bounded. Unbounded adaptive gains
+  // compound across iterations until the coordinates overflow and the layout
+  // freezes in a scrambled state that still looks plausible.
+  let mx = 0, my = 0;
+  const vx = S.vx, vy = S.vy, ax = S.ax, ay = S.ay;
+  for (let i = 0; i < n; i++){
+    ax[i] = Math.min(GAIN_MAX, Math.max(0.01, (gx[i] > 0) !== (vx[i] > 0) ? ax[i]+0.2 : ax[i]*0.8));
+    ay[i] = Math.min(GAIN_MAX, Math.max(0.01, (gy[i] > 0) !== (vy[i] > 0) ? ay[i]+0.2 : ay[i]*0.8));
+    let sx = mom*vx[i] - lr*ax[i]*4*gx[i], sy = mom*vy[i] - lr*ay[i]*4*gy[i];
     if (!isFinite(sx)) sx = 0;
     if (!isFinite(sy)) sy = 0;
     sx = Math.max(-STEP_MAX, Math.min(STEP_MAX, sx));
     sy = Math.max(-STEP_MAX, Math.min(STEP_MAX, sy));
-    iY[i][0] = sx; iY[i][1] = sy;
-    Y[i][0] += sx; Y[i][1] += sy;
-    mx += Y[i][0]; my += Y[i][1];
+    vx[i] = sx; vy[i] = sy; x[i] += sx; y[i] += sy; mx += x[i]; my += y[i];
   }
   mx /= n; my /= n;
-  for (let i = 0; i < n; i++){ Y[i][0] -= mx; Y[i][1] -= my; }
+  for (let i = 0; i < n; i++){ x[i] -= mx; y[i] -= my; }
+}
+
+
+// Runs inside the worker.
+function layoutWorker(event){
+  const m = event.data, TOTAL = m.total;
+  const S = tsnePrepare(m.vectors);
+  let last = 0;
+  for (let i = 0; i < TOTAL; i++){
+    tsneStep(S, i);
+    const now = Date.now();
+    if (now - last > 120){
+      last = now;
+      postMessage({ progress:(i+1)/TOTAL, x:Float32Array.from(S.x), y:Float32Array.from(S.y) });
+    }
+  }
+  postMessage({ spacing:true });
+  const raw = m.sizes.map(function(s, i){ return { x:S.x[i], y:S.y[i], w:s[0], h:s[1], index:i }; });
+  postMessage({ layout:spaceSimilarityLayout(raw, m.tileSize, m.viewW, m.viewH) });
 }
 
 
@@ -1083,9 +1128,9 @@ function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
   const n = rawPoints.length;
   if (!n) return { points:[], width:Math.max(1, viewportW), height:Math.max(1, viewportH) };
 
-  // Collision is based on the square occupied by a thumbnail, including a
-  // visible gutter. The images themselves keep their original aspect ratio.
-  const gap = Math.max(10, Math.round(tileSize*0.14));
+  // Collision uses each thumbnail's own width and height plus a thin gutter,
+  // so upright and wide images sit close together.
+  const gap = Math.max(2, tileSize*0.05);
   const cell = tileSize + gap;
   const safeW = Math.max(1, viewportW);
   const safeH = Math.max(1, viewportH);
@@ -1114,10 +1159,12 @@ function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
   // available packing area efficiently without stretching either axis.
   const dataAspect = rangeX > 1e-9 && rangeY > 1e-9 ? rangeX/rangeY : safeW/safeH;
   const aspect = Math.max(0.75, Math.min(2, dataAspect));
-  const requiredArea = n*cell*cell*2.05;
-  const anchorWorldW = Math.max(safeW*1.2, Math.sqrt(requiredArea*aspect));
-  const anchorWorldH = Math.max(safeH*1.2, requiredArea/anchorWorldW);
-  const padding = cell;
+  let imageArea = 0;
+  for (const p of rawPoints) imageArea += (p.w+gap)*(p.h+gap);
+  const requiredArea = imageArea*1.25;
+  const anchorWorldW = Math.sqrt(requiredArea*aspect);
+  const anchorWorldH = requiredArea/anchorWorldW;
+  const padding = Math.min(cell, anchorWorldW/4, anchorWorldH/4);
   const innerW = Math.max(1, anchorWorldW-padding*2);
   const innerH = Math.max(1, anchorWorldH-padding*2);
   const scales = [];
@@ -1149,6 +1196,8 @@ function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
     return Object.assign({}, p, {
       index:p.index === undefined ? i : p.index,
       order:i,
+      rx:(p.w+gap)/2,
+      ry:(p.h+gap)/2,
       ax:ax,
       ay:ay,
       x:ax + Math.cos(angle)*jitter,
@@ -1171,32 +1220,35 @@ function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
         }
       }
 
+      // Only images in neighbouring cells of a grid can touch.
+      const grid = new Map();
+      for (const node of nodes){
+        node.gx = Math.floor(node.x/cell); node.gy = Math.floor(node.y/cell);
+        const key = node.gx*100003 + node.gy;
+        const list = grid.get(key);
+        if (list) list.push(node); else grid.set(key, [node]);
+      }
       let largestOverlap = 0;
-      for (let i = 0; i < nodes.length; i++){
-        for (let j = i+1; j < nodes.length; j++){
-          const a = nodes[i], b = nodes[j];
-          let dx = b.x-a.x, dy = b.y-a.y;
-          if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001){
-            const angle = ((i+1)*0.754877666 + (j+1)*0.569840296)*Math.PI*2;
-            dx = Math.cos(angle)*0.01;
-            dy = Math.sin(angle)*0.01;
-          }
-          const overlapX = cell-Math.abs(dx);
-          const overlapY = cell-Math.abs(dy);
-          if (overlapX <= 0 || overlapY <= 0) continue;
-
-          const overlap = Math.min(overlapX, overlapY);
-          largestOverlap = Math.max(largestOverlap, overlap);
-          // Resolve the shallower axis, which alters the t-SNE position less.
-          const push = (overlap+0.01)*0.52;
-          if (overlapX < overlapY){
-            const direction = dx >= 0 ? 1 : -1;
-            a.x -= direction*push/2;
-            b.x += direction*push/2;
-          } else {
-            const direction = dy >= 0 ? 1 : -1;
-            a.y -= direction*push/2;
-            b.y += direction*push/2;
+      for (const a of nodes){
+        for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++){
+          const list = grid.get((a.gx+ox)*100003 + a.gy + oy);
+          if (!list) continue;
+          for (const b of list){
+            if (b.order <= a.order) continue;
+            const overlapX = a.rx+b.rx-Math.abs(b.x-a.x);
+            const overlapY = a.ry+b.ry-Math.abs(b.y-a.y);
+            if (overlapX <= 0 || overlapY <= 0) continue;
+            const overlap = Math.min(overlapX, overlapY);
+            largestOverlap = Math.max(largestOverlap, overlap);
+            // Resolve the shallower axis, which alters the t-SNE position less.
+            const push = (overlap+0.01)*0.52/2;
+            if (overlapX < overlapY){
+              const direction = b.x >= a.x ? 1 : -1;
+              a.x -= direction*push; b.x += direction*push;
+            } else {
+              const direction = b.y >= a.y ? 1 : -1;
+              a.y -= direction*push; b.y += direction*push;
+            }
           }
         }
       }
@@ -1209,19 +1261,9 @@ function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
     // can keep passing a small overlap from one neighbour to the next. Finish
     // with a deterministic nearest-free-position search. It runs only for
     // nodes that still collide and guarantees a readable final result.
-    const collisionCount = new Array(nodes.length).fill(0);
-    for (let i = 0; i < nodes.length; i++){
-      for (let j = i+1; j < nodes.length; j++){
-        if (Math.abs(nodes[i].x-nodes[j].x) < cell &&
-            Math.abs(nodes[i].y-nodes[j].y) < cell){
-          collisionCount[i]++;
-          collisionCount[j]++;
-        }
-      }
-    }
-
+    // Larger images first: the small ones fit into what is left.
     const ordered = nodes.slice().sort(function(a,b){
-      return collisionCount[b.order]-collisionCount[a.order] || a.order-b.order;
+      return b.rx*b.ry-a.rx*a.ry || a.order-b.order;
     });
     const buckets = new Map();
     const bucketKey = function(x,y){ return x + "," + y; };
@@ -1233,35 +1275,35 @@ function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
       buckets.get(key).push(node);
     }
 
-    function collides(x,y){
+    function collides(x,y,node){
       const bx = Math.floor(x/cell), by = Math.floor(y/cell);
       for (let ox = -1; ox <= 1; ox++){
         for (let oy = -1; oy <= 1; oy++){
           const nearby = buckets.get(bucketKey(bx+ox, by+oy)) || [];
           for (const other of nearby){
-            if (Math.abs(other.x-x) < cell &&
-                Math.abs(other.y-y) < cell) return true;
+            if (Math.abs(other.x-x) < other.rx+node.rx-0.05 &&
+                Math.abs(other.y-y) < other.ry+node.ry-0.05) return true;
           }
         }
       }
       return false;
     }
 
-    const ringStep = cell*0.25;
-    const maxRings = Math.max(24, Math.ceil(Math.sqrt(nodes.length)*4));
+    const ringStep = cell*0.12;
+    const maxRings = Math.max(48, Math.ceil(Math.sqrt(nodes.length)*9));
     for (const node of ordered){
-      if (collides(node.x, node.y)){
+      if (collides(node.x, node.y, node)){
         const baseX = node.x, baseY = node.y;
         let placed = false;
         for (let ring = 1; ring <= maxRings && !placed; ring++){
           const radius = ring*ringStep;
-          const candidates = Math.max(8, Math.ceil(2*Math.PI*radius/(cell*0.45)));
+          const candidates = Math.max(8, Math.ceil(2*Math.PI*radius/(cell*0.25)));
           const startAngle = node.order*2.399963229728653 + ring*0.618033988749895;
           for (let k = 0; k < candidates; k++){
             const angle = startAngle + k*2*Math.PI/candidates;
             const x = baseX + Math.cos(angle)*radius;
             const y = baseY + Math.sin(angle)*radius;
-            if (!collides(x,y)){
+            if (!collides(x,y,node)){
               node.x = x;
               node.y = y;
               placed = true;
@@ -1303,7 +1345,7 @@ function spaceSimilarityLayout(rawPoints, tileSize, viewportW, viewportH){
   for (const node of nodes){
     node.x += shiftX; node.y += shiftY;
     node.ax += shiftX; node.ay += shiftY;
-    delete node.order;
+    delete node.order; delete node.rx; delete node.ry; delete node.gx; delete node.gy;
   }
 
   return {
@@ -1362,52 +1404,72 @@ async function ensureContentModel(){
   return contentModel;
 }
 
-async function computeContentEmbedding(model, imageLike){
-  const embedding = tf.tidy(function(){ return model.infer(imageLike, true); });
-  const values = await embedding.data();
-  embedding.dispose();
-  return Float32Array.from(values);
-}
-
-async function ensureContentEmbeddings(list, onProgress){
+// Reads the images in small groups, which is much faster than one by one.
+// Results stay with each image, so later runs skip this step.
+async function ensureContentEmbeddings(list, onProgress, job){
   const model = await ensureContentModel();
-  let dim = 0;
-  for (let i = 0; i < list.length; i++){
-    const it = list[i];
-    if (!it.contentFeat){
-      try {
-        it.contentFeat = await computeContentEmbedding(model, it.thumb);
-        dim = dim || it.contentFeat.length;
-      } catch (err){
-        it.contentFeat = new Float32Array(dim);
-      }
-    }
-    if (i % 4 === 0){
-      onProgress(i, list.length);
-      await new Promise(function(r){ requestAnimationFrame(r); });
-    }
-  }
-  // Backfill any failure that happened before `dim` was known (e.g. the
-  // very first image failing to decode) so every vector tsnePrepare sees
-  // ends up the same length.
-  if (dim){
-    for (const it of list){
-      if (it.contentFeat.length !== dim) it.contentFeat = new Float32Array(dim);
-    }
+  const SIDE = 224, GROUP = 16;
+  const todo = list.filter(function(it){ return !it.contentFeat; });
+  const sheet = document.createElement("canvas");
+  const sx = sheet.getContext("2d", { willReadFrequently:true });
+  const started = Date.now();
+  for (let i = 0; i < todo.length; i += GROUP){
+    if (job.cancelled) return;
+    const group = todo.slice(i, i+GROUP);
+    sheet.width = SIDE; sheet.height = SIDE*group.length;
+    group.forEach(function(it, k){ sx.drawImage(it.thumb, 0, SIDE*k, SIDE, SIDE); });
+    const out = tf.tidy(function(){
+      const pixels = tf.browser.fromPixels(sheet).reshape([group.length, SIDE, SIDE, 3]);
+      return model.infer(pixels, true).reshape([group.length, -1]);
+    });
+    const values = await out.data(), dim = values.length/group.length;
+    out.dispose();
+    group.forEach(function(it, k){ it.contentFeat = Float32Array.from(values.subarray(k*dim, (k+1)*dim)); });
+    const done = i + group.length;
+    onProgress(done, todo.length, (Date.now()-started)/done*(todo.length-done)/1000);
+    await new Promise(function(r){ setTimeout(r, 0); });
   }
 }
 
 
-function gridFromOrder(order){
-  const n = order.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n/cols);
-  const out = new Array(n);
-  order.forEach(function(idx, pos){
-    out[idx] = { x:(pos%cols + 0.5)/cols, y:(Math.floor(pos/cols) + 0.5)/Math.max(rows,1) };
-  });
-  // Size the tiles to the grid cell so an ordered layout reads as a contact
-  // sheet rather than as scattered dots.
-  tileSize = (WORLD/Math.max(cols, rows))*0.86;
-  return out;
+// Ordered layouts read left to right in rows, like a photo library: images in
+// a row share one height, keep their proportions, and rows are equally wide.
+function rowsFromOrder(order){
+  const shape = function(i){ return items[i].w/items[i].h; };
+  const total = order.reduce(function(s, i){ return s + shape(i); }, 0);
+  const width = WORLD, wanted = width*Math.max(0.4, H/Math.max(1, W));
+  const gapOf = function(h){ return Math.max(1.5, h*0.045); };
+
+  function build(h){
+    const gap = gapOf(h), points = new Array(order.length);
+    let y = 0, row = [], sum = 0;
+    function place(rowHeight){
+      let x = 0;
+      for (const i of row){
+        const w = shape(i)*rowHeight;
+        points[i] = { x:x+w/2, y:y+rowHeight/2, w:w, h:rowHeight };
+        x += w + gap;
+      }
+      y += rowHeight + gap;
+      row = []; sum = 0;
+    }
+    for (const i of order){
+      row.push(i); sum += shape(i);
+      const fit = (width - gap*(row.length-1))/sum;
+      if (fit <= h) place(fit);
+    }
+    if (row.length) place(Math.min(h, (width - gap*(row.length-1))/sum));
+    return { points:points, width:width, height:Math.max(1, y - gap) };
+  }
+
+  // The row height that makes the whole sheet match the shape of the canvas.
+  let h = Math.sqrt(width*wanted/Math.max(total, 1e-6)), best = build(h);
+  for (let t = 0; t < 6; t++){
+    h *= Math.sqrt(wanted/best.height);
+    const next = build(h);
+    if (Math.abs(next.height-wanted) < Math.abs(best.height-wanted)) best = next;
+  }
+  return best;
 }
 
 
@@ -1431,22 +1493,51 @@ const LEGEND = {
 // cancelled partway — e.g. by starting another run before this one finished.
 async function runFeatureLayout(job, featureVectors, label){
   tileSize = scatterTile(items.length);
-  const S = tsnePrepare(featureVectors);
-  const TOTAL = 500;
-  for (let i = 0; i < TOTAL; i++){
-    tsneStep(S, i);
-    if (i % 6 === 0){
-      applyLayout(normalise(S.Y));
-      say("Computing " + label + "… " + Math.round(i/TOTAL*100) + "%");
-      await new Promise(r => requestAnimationFrame(r));
-      if (job.cancelled) return null;
-    }
+  const n = items.length;
+  if (n < 4) return rowsFromOrder(items.map(function(_, i){ return i; }));
+  const sizes = items.map(function(it){
+    const s = Math.min(tileSize/it.w, tileSize/it.h);
+    return [it.w*s, it.h*s];
+  });
+  const task = { vectors:featureVectors, sizes:sizes, tileSize:tileSize, viewW:W, viewH:H, total:n > 1500 ? 600 : 500 };
+  say("Comparing images…");
+
+  return await new Promise(function(resolve, reject){
+    const url = URL.createObjectURL(new Blob([
+      tsnePrepare.toString(), "\n", tsneStep.toString(), "\n", spaceSimilarityLayout.toString(),
+      "\nonmessage = ", layoutWorker.toString()
+    ], { type:"text/javascript" }));
+    const worker = new Worker(url);
+    function end(){ worker.terminate(); URL.revokeObjectURL(url); }
+    job.stop = function(){ end(); resolve(null); };
+    worker.onerror = function(e){ end(); reject(new Error(e.message || "layout failed")); };
+    worker.onmessage = function(e){
+      const m = e.data;
+      if (m.layout){ end(); resolve(m.layout); return; }
+      if (m.spacing){ say("Spacing thumbnails…"); return; }
+      say("Computing " + label + "… " + Math.round(m.progress*100) + "%");
+      applyLayout(normalise(Array.from(m.x, function(x, i){ return [x, m.y[i]]; })));
+    };
+    worker.postMessage(task);
+  });
+}
+
+
+// Starting, clearing or replacing a run stops the one before it.
+function stopLayout(){
+  if (!tsneJob) return;
+  tsneJob.cancelled = true;
+  if (tsneJob.stop) tsneJob.stop();
+}
+
+
+async function layoutOrNull(job, vectors, label){
+  try { return await runFeatureLayout(job, vectors, label); }
+  catch (err){
+    console.warn(err);
+    say("This arrangement could not be computed in your browser. Try Hue, or fewer images.");
+    return null;
   }
-  say("Spacing thumbnails…");
-  await new Promise(r => requestAnimationFrame(r));
-  return spaceSimilarityLayout(S.Y.map(function(p, i){
-    return { x:p[0], y:p[1], index:i };
-  }), tileSize, W, H);
 }
 
 
@@ -1458,37 +1549,42 @@ async function buildLayout(which){
       " images. Choose Hue, Light, or Name for larger canvases.");
     return;
   }
+  if (which === "hue" || which === "light" || which === "name") stopLayout();
   if (which === "hue"){
-    layoutCache.hue = gridFromOrder(items.map((_,i)=>i)
+    layoutCache.hue = rowsFromOrder(items.map((_,i)=>i)
       .sort((a,b) => items[a].hue - items[b].hue || items[a].lum - items[b].lum));
   } else if (which === "light"){
-    layoutCache.light = gridFromOrder(items.map((_,i)=>i)
+    layoutCache.light = rowsFromOrder(items.map((_,i)=>i)
       .sort((a,b) => items[a].lum - items[b].lum));
   } else if (which === "name"){
-    layoutCache.name = gridFromOrder(items.map((_,i)=>i)
+    layoutCache.name = rowsFromOrder(items.map((_,i)=>i)
       .sort((a,b) => items[a].name.localeCompare(items[b].name, undefined, {numeric:true})));
   } else if (which === "content"){
-    if (tsneJob) tsneJob.cancelled = true;
+    stopLayout();
     const job = tsneJob = { cancelled:false };
     say("Loading content model…");
     await new Promise(r => requestAnimationFrame(r));
     try {
-      await ensureContentEmbeddings(items, function(i, total){
-        say("Reading image content… " + Math.round(i/total*100) + "%");
-      });
+      await ensureContentEmbeddings(items, function(done, total, left){
+        say("Reading image content… " + nf(done) + " of " + nf(total) +
+          (left > 5 && done >= 48 ? " · about " + (left > 90 ? Math.round(left/60) + " min" : Math.ceil(left/5)*5 + " s") + " left" : ""));
+      }, job);
     } catch (err){
-      say("Could not load the content model — check your connection and try again.");
+      console.warn(err);
+      say("The content model could not run. Check your connection and try again.");
       return;
     }
     if (job.cancelled) return;
-    const layout = await runFeatureLayout(job, items.map(it => it.contentFeat), "content similarity");
+    const layout = await layoutOrNull(job, items.map(it => it.contentFeat), "content similarity");
     if (!layout) return;
+    job.finished = true;
     layoutCache.content = layout;
   } else {
-    if (tsneJob) tsneJob.cancelled = true;
+    stopLayout();
     const job = tsneJob = { cancelled:false };
-    const layout = await runFeatureLayout(job, items.map(it => it.feat), "similarity");
+    const layout = await layoutOrNull(job, items.map(it => it.feat), "similarity");
     if (!layout) return;
+    job.finished = true;
     layoutCache.similarity = layout;
   }
   say("");
@@ -1506,6 +1602,9 @@ function applyLayout(layout){
   worldHeight = isSpaced ? layout.height : WORLD;
   items.forEach(function(it, i){
     it.placed = true;   // images appear once a method has positioned them
+    const s = Math.min(tileSize/it.w, tileSize/it.h);
+    it.dw = pts[i].w || it.w*s;
+    it.dh = pts[i].h || it.h*s;
     it.tgt.x = isSpaced ? pts[i].x : pts[i].x*WORLD;
     it.tgt.y = isSpaced ? pts[i].y : pts[i].y*WORLD;
   });
@@ -1514,14 +1613,14 @@ function applyLayout(layout){
 
 
 function fitView(){
-  const pad = 56;
+  const pad = 34;
   const k = Math.max(0.02, Math.min(
     Math.max(1, W-pad*2)/Math.max(1, worldWidth),
     Math.max(1, H-pad*2)/Math.max(1, worldHeight)
   ));
   view.k = k;
   view.x = (W-worldWidth*k)/2;
-  view.y = (H-worldHeight*k)/2;
+  view.y = (H-worldHeight*k)/2 - 6;   // room for the caption below
 }
 
 
@@ -1545,11 +1644,12 @@ function frame(){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#FDFCFE"; ctx.fillRect(0, 0, W, H);
   ctx.setTransform(dpr*view.k, 0, 0, dpr*view.k, dpr*view.x, dpr*view.y);
-  const x0 = -view.x/view.k - tileSize, x1 = (W-view.x)/view.k + tileSize;
-  const y0 = -view.y/view.k - tileSize, y1 = (H-view.y)/view.k + tileSize;
+  const x0 = -view.x/view.k, x1 = (W-view.x)/view.k;
+  const y0 = -view.y/view.k, y1 = (H-view.y)/view.k;
   for (const it of items){
-    if (!it.placed || it.cur.x < x0 || it.cur.x > x1 || it.cur.y < y0 || it.cur.y > y1) continue;
-    const s = Math.min(tileSize/it.w, tileSize/it.h), w = it.w*s, h = it.h*s;
+    if (!it.placed || it.cur.x + it.dw/2 < x0 || it.cur.x - it.dw/2 > x1 ||
+        it.cur.y + it.dh/2 < y0 || it.cur.y - it.dh/2 > y1) continue;
+    const w = it.dw, h = it.dh;
     const px = it.cur.x - w/2, py = it.cur.y - h/2;
     ctx.drawImage(it.thumb, px, py, w, h);
   }
@@ -1589,9 +1689,9 @@ function inspect(e){
   const r = cv.getBoundingClientRect();
   const wx = (e.clientX - r.left - view.x)/view.k, wy = (e.clientY - r.top - view.y)/view.k;
   for (let i = items.length-1; i >= 0; i--){
-    const it = items[i], s = Math.min(tileSize/it.w, tileSize/it.h);
+    const it = items[i];
     if (!it.placed) continue;
-    if (Math.abs(wx - it.cur.x) <= it.w*s/2 && Math.abs(wy - it.cur.y) <= it.h*s/2){
+    if (Math.abs(wx - it.cur.x) <= it.dw/2 && Math.abs(wy - it.cur.y) <= it.dh/2){
       const d = document.getElementById("detail");
       d.querySelector("img").src = it.url;
       d.querySelector(".meta").textContent =
@@ -1627,7 +1727,7 @@ document.getElementById("run").addEventListener("click", function(){
 
 
 function clearCanvas(){
-  if (tsneJob) tsneJob.cancelled = true;
+  stopLayout();
   items.forEach(function(it){ URL.revokeObjectURL(it.url); });
   items.length = 0; sources.length = 0; layoutCache = {}; legendEl.textContent = "";
   loadedIds.clear();

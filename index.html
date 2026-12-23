@@ -23,6 +23,7 @@
   --mx:50%; --my:50%; --mr:0px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
   font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 
@@ -63,13 +64,30 @@ button[data-mode].on{background:var(--violet);border-color:var(--violet);color:#
 a{color:var(--violet)}
 
 
-.zone{border:1.5px dashed var(--line2);border-radius:10px;padding:20px 14px;text-align:center;
-  color:var(--dim);font-size:12.5px;cursor:pointer;background:#fff;transition:.15s}
-.zone:hover{border-color:var(--violet);color:var(--ink2)}
-.zone.over{border-color:var(--magenta);background:#FEF3F8;color:var(--ink)}
-.zone b{display:block;color:var(--ink);font-size:13px;font-weight:600;margin-bottom:3px}
-.picker-row{margin-top:8px}
-.picker-row button{flex:1;min-width:120px}
+.zone{border:1.5px dashed var(--line2);border-radius:10px;padding:16px 12px;text-align:center;
+  color:var(--ink2);font-size:12px;background:#fff;transition:.15s}
+.zone.over{border-color:var(--violet);background:#F6F1FF}
+.zone>b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+.source-row{display:flex;gap:8px;margin:12px 0}
+.source{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px}
+.source:hover{border-color:var(--violet)}
+.source b{font-size:13px;font-weight:600}
+.source span{font-size:11.5px;color:var(--ink2)}
+.source svg,.loaded-card svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--violet);stroke-width:1.6;
+  stroke-linejoin:round;stroke-linecap:round}
+.linklike{background:none;border:0;padding:0;font-size:12px;color:var(--ink2);text-decoration:underline;
+  text-underline-offset:3px}
+.loaded-card{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:10px;
+  background:#fff;padding:12px 14px;margin-bottom:10px}
+.loaded-card>span{display:flex}
+.loaded-card .t{min-width:0}
+.loaded-card b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loaded-card span{font-size:12px;color:var(--ink2)}
+#dropOverlay{position:absolute;inset:20px;z-index:5;border:2px dashed var(--violet);border-radius:16px;
+  background:#F6F1FF;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  color:var(--ink2);pointer-events:none}
+#dropOverlay.show{display:flex}
+#dropOverlay b{font-size:22px;font-weight:600;color:var(--ink)}
 progress{width:100%;height:7px;margin:10px 0 2px;accent-color:var(--violet)}
 .file-report{margin-top:9px;border:1px solid var(--line);border-radius:8px;background:#fff;
   padding:8px 10px;color:var(--ink2);font-size:11.5px}
@@ -78,9 +96,7 @@ progress{width:100%;height:7px;margin:10px 0 2px;accent-color:var(--violet)}
 
 
 .tally{display:flex;gap:14px;font-size:11.5px;color:var(--ink2);margin:10px 0}
-.tally i{font-style:normal;display:inline-flex;align-items:center;gap:6px}
-.dot{width:9px;height:9px;border-radius:2px;display:inline-block}
-.dot.own{background:var(--violet)} .dot.shared{background:var(--azure)}
+.tally i{font-style:normal}
 
 
 #collPicker{position:relative;margin-bottom:8px}
@@ -355,22 +371,31 @@ canvas.drag{cursor:grabbing}
 
     <div class="step" id="labSource">
       <h2><span class="num">1</span> Your images</h2>
-      <div class="zone" id="zone"><b>Drop images or a folder here</b>or choose below</div>
-      <div class="row picker-row">
-        <button id="chooseFiles">Choose images</button>
-        <button id="chooseFolder">Choose folder</button>
+      <div id="loadedCard" hidden>
+        <div class="loaded-card"><span id="iconFolder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2.5h10V19H3z"/></svg></span><span id="iconJson" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M10.5 11.5c-1 0-1 .6-1 1.300s0 1.200-.8 1.200c.8 0 .8.6.8 1.300s0 1.300 1 1.300M13.500 11.500c1 0 1 .6 1 1.300s0 1.200.8 1.200c-.8 0-.8.6-.8 1.300s0 1.300-1 1.300"/></svg></span><div class="t"><b id="loadedName"></b><span id="loadedCount"></span></div></div>
+      </div>
+      <div id="sourcePicker">
+        <div class="zone" id="zone"><b>Drop your collection here</b>
+          <div class="source-row">
+            <button class="source" id="chooseFolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2.5h10V19H3z"/></svg><b>Folder</b><span>best under 500</span></button>
+            <button class="source" id="chooseJson" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M10.5 11.5c-1 0-1 .6-1 1.300s0 1.200-.8 1.200c.8 0 .8.6.8 1.300s0 1.300 1 1.300M13.500 11.500c1 0 1 .6 1 1.300s0 1.200.8 1.200c-.8 0-.8.6-.8 1.300s0 1.300-1 1.300"/></svg><b>JSON file</b><span>best up to 3,000</span></button>
+          </div>
+          Drop either one, or click to choose</div>
+        <p class="hint" style="margin:10px 0 8px;color:var(--ink2);font-size:12px">Large collection? Turn your folder into a JSON file with
+          <a href="https://jannajoceli.github.io/imgnetmaker/" target="_blank" rel="noopener">ImgNetMaker</a>. It opens much faster.</p>
+        <button class="linklike" id="chooseFiles" type="button">Choose single images instead</button>
       </div>
       <progress id="loadProgress" max="1" value="0" hidden></progress>
-      <p class="hint" id="loadState" style="margin-top:8px">Up to 500 images on one canvas.</p>
+      <p class="hint" id="loadState" style="margin:8px 0 0">Up to 3,000 images on one canvas.</p>
       <details class="file-report" id="loadReport" hidden>
         <summary id="loadReportSummary">Skipped files</summary>
         <ul id="loadReportList"></ul>
       </details>
       <div class="tally" id="tally" hidden>
-        <i><span class="dot own"></span><span id="cntOwn">0</span> yours</i>
-        <i><span class="dot shared"></span><span id="cntColl">0</span> collection</i>
+        <i><span id="cntOwn">0</span> yours</i>
+        <i><span id="cntColl">0</span> from a collection</i>
       </div>
-      <button id="clear" disabled>Clear canvas</button>
+      <div class="row" style="margin-top:10px"><button id="addMore" type="button" hidden>Add more</button><button id="clear" disabled>Clear canvas</button></div>
     </div>
 
 
@@ -383,13 +408,12 @@ canvas.drag{cursor:grabbing}
         <button data-mode="hue">Hue</button>
       </div>
       <div class="notice" id="simLimit" hidden style="margin-bottom:11px">
-        <b>Similarity and Content are unavailable for this collection.</b> Exact
-        t-SNE supports up to 250 images. Use Hue instead.
+        <b id="simLimitTitle"></b> <span id="simLimitText"></span>
       </div>
       <button class="go" id="run">Run</button>
       <p class="hint" style="margin-top:9px">Similarity and Content will not come out
-      identical twice. Hue will. Similarity and Content support up to 250 images; Hue
-      supports 500. Content compares what's <i>in</i> each image (a small pretrained
+      identical twice. Hue will. Hue supports 3,000 images,
+      Similarity 1,000 and Content 250. Content compares what's <i>in</i> each image (a small pretrained
       model downloaded once, on first use) rather than its colours — the first run
       needs a network connection and a few extra seconds.</p>
     </div>
@@ -411,7 +435,8 @@ canvas.drag{cursor:grabbing}
 
 <main>
   <canvas id="cv"></canvas>
-  <div id="empty">Load a collection, or drop your own images, then press Run.</div>
+  <div id="dropOverlay" aria-hidden="true"><b>Drop to open</b>A folder of images or a JSON file</div>
+  <div id="empty">Drop a folder or a JSON file anywhere, then press Run.</div>
   <div id="status" class="hide"></div>
   <div id="legend"></div>
 </main>
@@ -419,6 +444,7 @@ canvas.drag{cursor:grabbing}
 
 <div id="detail"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><div class="meta"></div></div>
 <input type="file" id="pick" accept="image/*" multiple hidden>
+<input type="file" id="pickJson" accept=".json,application/json" hidden>
 <input type="file" id="pickFolder" accept="image/*" webkitdirectory directory multiple hidden>
 
 
@@ -428,8 +454,9 @@ canvas.drag{cursor:grabbing}
 
 /* ═══ EDIT THESE ═══════════════════════════════════════════════════════ */
 const UPLOAD_URL = "https://forms.gle/5afGnXjzx4ph5Mtm6";
-const MAX_IMAGES = 500;
-const MAX_SIMILARITY = 250;
+const MAX_IMAGES = 3000;
+const MAX_SIMILARITY = 1000;   // colour similarity (t-SNE)
+const MAX_CONTENT = 250;       // content (model reads every image first)
 /* ═════════════════════════════════════════════════════════════════════ */
 
 
@@ -454,7 +481,6 @@ const emptyEl = document.getElementById("empty");
 const legendEl = document.getElementById("legend");
 
 
-const EDGE = { own:"#7B2FF7", collection:"#1B9CD8" };
 
 
 function showPublicView(next){
@@ -470,7 +496,7 @@ function showPublicView(next){
   document.getElementById("donateBox").hidden = collections;
   emptyEl.textContent = items.length ? "Press Run to arrange them." :
     (collections ? "Choose a published collection, then press Run." :
-      "Drop or choose your images, then press Run.");
+      "Drop a folder or a JSON file anywhere, then press Run.");
 }
 
 
@@ -586,36 +612,247 @@ async function addFiles(list){
     .sort((a,b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
   const files = accepted.slice(0, room);
   accepted.slice(room).forEach(function(f){
-    report.push(fileLabel(f) + " — exceeds the " + MAX_IMAGES + "-image canvas limit");
+    report.push(fileLabel(f) + " — exceeds the " + nf(MAX_IMAGES) + "-image canvas limit");
   });
   if (!files.length){
     loadState.textContent = room ? "No readable images in that selection." :
-      "Canvas limit reached: " + MAX_IMAGES + " images.";
+      "Canvas limit reached: " + nf(MAX_IMAGES) + " images.";
     showLoadReport(report);
     return;
   }
-  loadProgress.hidden = false;
-  loadProgress.max = files.length;
-  loadProgress.value = 0;
-  let n = 0, loaded = 0;
-  for (const f of files){
-    loadState.textContent = "Reading " + (n+1) + " of " + files.length + "…";
-    try {
-      items.push(await makeItem(f, "own"));
-      loaded++;
-    } catch(e){
+  startReading(files.length);
+  const reader = makeFolderReader();
+  const made = await inParallel(files, reader.size*2, async function(f){
+    try { return await reader.read(f); }
+    catch(e){
       report.push(fileLabel(f) + " — could not be decoded");
       console.warn(fileLabel(f), e);
+      return null;
     }
-    n++;
-    loadProgress.value = n;
-    if (n % 5 === 0) await new Promise(r=>setTimeout(r,0));
-  }
+  });
+  reader.close();
+  finishReading(made, report, collectionLabel(files));
+}
+
+
+/* Shared by the folder and the JSON route. */
+const nf = function(n){ return n.toLocaleString("en-GB"); };
+const sources = [];
+
+function startReading(total){
+  reading = true;
+  loadProgress.hidden = false;
+  loadProgress.max = total;
+  loadProgress.value = 0;
+  loadState.textContent = "Opening " + nf(total) + " images…";
+}
+
+function finishReading(made, report, label){
+  const added = made.filter(Boolean);
+  const room = Math.max(0, MAX_IMAGES - items.length);
+  for (const it of added.slice(0, room)) items.push(it);
+  if (added.length && sources.indexOf(label) < 0) sources.push(label);
+  reading = false;
   loadProgress.hidden = true;
-  loadState.textContent = loaded + " added · " + items.length + " of " + MAX_IMAGES +
-    " images on canvas" + (report.length ? " · " + report.length + " skipped" : "");
+  loadState.textContent = added.length ? "" : "No readable images in that selection.";
+  if (added.length && report.length)
+    loadState.textContent = nf(added.length) + " added · " + nf(report.length) + " skipped";
   showLoadReport(report);
   afterItemsChanged();
+  if (added.length && emptyEl.classList.contains("hide")) say("Press Run to include the new images.");
+}
+
+// Runs `work` over a list, several at a time, keeping the original order.
+async function inParallel(list, width, work){
+  const out = new Array(list.length);
+  let next = 0, done = 0;
+  async function lane(){
+    while (next < list.length){
+      const i = next++;
+      out[i] = await work(list[i], i);
+      loadProgress.value = ++done;
+      if (done % 20 === 0){
+        loadState.textContent = "Opening " + nf(done) + " of " + nf(list.length) + "…";
+        await new Promise(function(r){ setTimeout(r, 0); });
+      }
+    }
+  }
+  await Promise.all(Array.from({ length:Math.max(1, width) }, lane));
+  return out;
+}
+
+// "my-folder" when everything comes from one folder, otherwise a plain name.
+function collectionLabel(files){
+  const roots = new Set(files.map(function(f){
+    const path = fileLabel(f);
+    return path.indexOf("/") > 0 ? path.split("/")[0] : "";
+  }));
+  const only = roots.size === 1 ? Array.from(roots)[0] : "";
+  return only || (files.length === 1 ? files[0].name : "Single images");
+}
+
+
+/* ── folder route: images are read and shrunk in background workers ──── */
+async function folderWorker(event){
+  const m = event.data;
+  try {
+    const bitmap = await createImageBitmap(m.file);
+    const s = Math.min(1, 240/Math.max(bitmap.width, bitmap.height));
+    const c = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width*s)), Math.max(1, Math.round(bitmap.height*s)));
+    c.getContext("2d").drawImage(bitmap, 0, 0, c.width, c.height);
+    bitmap.close();
+    const st = features(c);
+    const blob = await c.convertToBlob({ type:"image/jpeg", quality:0.78 });
+    const thumb = c.transferToImageBitmap();
+    postMessage({ id:m.id, thumb:thumb, blob:blob, st:st }, [thumb]);
+  } catch (err){ postMessage({ id:m.id, error:String(err) }); }
+}
+
+function makeFolderReader(){
+  const size = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
+  let pool = [], jobs = new Map(), id = 0, scriptUrl = null;
+  function settle(jobId, result){
+    const job = jobs.get(jobId);
+    if (!job) return;
+    jobs.delete(jobId); job.slot.load--; job.done(result);
+  }
+  function drop(){
+    pool.forEach(function(w){ w.worker.terminate(); });
+    pool = [];
+    Array.from(jobs.keys()).forEach(function(k){ settle(k, { error:"worker" }); });
+  }
+  if (typeof OffscreenCanvas !== "undefined" && typeof createImageBitmap !== "undefined"){
+    try {
+      // features() asks the page for a small canvas; a worker has none to give.
+      scriptUrl = URL.createObjectURL(new Blob([
+        "self.document = { createElement:function(){ return new OffscreenCanvas(1, 1); } };\n",
+        features.toString(), "\nonmessage = ", folderWorker.toString()
+      ], { type:"text/javascript" }));
+      for (let i = 0; i < size; i++){
+        const w = { worker:new Worker(scriptUrl), load:0 };
+        w.worker.onmessage = function(e){ settle(e.data.id, e.data); };
+        w.worker.onerror = drop;
+        pool.push(w);
+      }
+    } catch (err){ pool = []; }
+  }
+  return {
+    size:size,
+    read:async function(file){
+      // Animated GIFs keep moving on the canvas, so the page reads them itself.
+      const gif = file.type === "image/gif" || /\.gif$/i.test(file.name);
+      if (pool.length && !gif){
+        const slot = pool.reduce(function(a, b){ return b.load < a.load ? b : a; });
+        const got = await new Promise(function(done){
+          const jobId = id++;
+          slot.load++;
+          jobs.set(jobId, { slot:slot, done:done });
+          slot.worker.postMessage({ id:jobId, file:file });
+        });
+        if (!got.error){
+          const c = document.createElement("canvas");
+          c.width = got.thumb.width; c.height = got.thumb.height;
+          c.getContext("2d").drawImage(got.thumb, 0, 0);
+          got.thumb.close();
+          return newItem(fileLabel(file), "own", URL.createObjectURL(got.blob), c, c.width, c.height, got.st);
+        }
+      }
+      return makeItem(file, "own");   // formats or browsers the worker cannot handle
+    },
+    close:function(){ drop(); if (scriptUrl) URL.revokeObjectURL(scriptUrl); }
+  };
+}
+
+function newItem(name, origin, url, thumb, w, h, st, animated){
+  return { name:name, origin:origin, url:url, thumb:thumb, w:w, h:h,
+    feat:st.vec, hue:st.hue, lum:st.lum, animated:!!animated,
+    cur:{ x:Math.random()*WORLD, y:Math.random()*WORLD }, tgt:{ x:WORLD/2, y:WORLD/2 } };
+}
+
+
+/* ── JSON route: images arrive small and ready as data URLs ──────────────
+ * Reads ImgNetMaker's JSON file, a collection file from this tool, or any
+ * list of records in which one field holds a data URL.                    */
+const isDataUrl = function(v){ return typeof v === "string" && /^data:image\//i.test(v); };
+
+function recordsWithImages(json){
+  let list = Array.isArray(json) ? json : null;
+  if (!list && json && typeof json === "object"){
+    list = Object.values(json).find(function(v){
+      return Array.isArray(v) && v.some(function(r){
+        return isDataUrl(r) || (r && typeof r === "object" && Object.values(r).some(isDataUrl));
+      });
+    });
+  }
+  const out = [];
+  let without = 0;
+  (list || []).forEach(function(r, i){
+    const fallback = "image " + (i+1);
+    if (isDataUrl(r)){ out.push({ name:fallback, data:r }); return; }
+    if (!r || typeof r !== "object"){ without++; return; }
+    const data = Object.values(r).find(isDataUrl);
+    if (!data){ without++; return; }
+    out.push({ name:String(r.name || r.inm_filename || r.filename || r.file || r.id || fallback), data:data });
+  });
+  return { records:out, without:without };
+}
+
+async function itemFromDataUrl(record){
+  const img = new Image();
+  img.src = record.data;
+  await img.decode();
+  const max = 256, s = Math.min(1, max/Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth*s));
+  c.height = Math.max(1, Math.round(img.naturalHeight*s));
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const gif = /^data:image\/gif/i.test(record.data);
+  return newItem(record.name, "own", record.data, gif ? img : c, c.width, c.height, features(c), gif);
+}
+
+async function addJson(file){
+  const report = [];
+  loadState.textContent = "Opening " + file.name + "…";
+  let found;
+  try { found = recordsWithImages(JSON.parse(await file.text())); }
+  catch (err){
+    console.warn(file.name, err);
+    loadState.textContent = "Could not read " + file.name + ". It may be incomplete or not a JSON file.";
+    showLoadReport([]);
+    return;
+  }
+  if (!found.records.length){
+    loadState.textContent = "No images found in " + file.name +
+      ". The file needs the images themselves, as data URLs.";
+    showLoadReport([]);
+    return;
+  }
+  const room = Math.max(0, MAX_IMAGES - items.length);
+  if (!room){
+    loadState.textContent = "Canvas limit reached: " + nf(MAX_IMAGES) + " images.";
+    showLoadReport([]);
+    return;
+  }
+  const records = found.records.slice(0, room);
+  if (found.without) report.push(nf(found.without) + " records without an image");
+  if (found.records.length > room) report.push(nf(found.records.length - room) +
+    " images beyond the limit of " + nf(MAX_IMAGES));
+  startReading(records.length);
+  const made = await inParallel(records, 24, async function(record){
+    try { return await itemFromDataUrl(record); }
+    catch (err){ report.push(record.name + " — could not be decoded"); return null; }
+  });
+  finishReading(made, report, file.name);
+}
+
+// Images win over JSON files: folders of downloaded posts often hold both.
+async function addAny(list){
+  if (reading) return;
+  const files = Array.from(list);
+  const json = files.filter(function(f){ return /\.json$/i.test(f.name) || f.type === "application/json"; });
+  if (json.length && !files.some(isImage)){
+    for (const f of json) await addJson(f);
+  } else await addFiles(files);
 }
 
 
@@ -655,8 +892,8 @@ function makeItem(file, origin){
 function afterItemsChanged(){
   layoutCache = {};
   const own = items.filter(function(i){ return i.origin === "own"; }).length;
-  document.getElementById("cntOwn").textContent = own;
-  document.getElementById("cntColl").textContent = items.length - own;
+  document.getElementById("cntOwn").textContent = nf(own);
+  document.getElementById("cntColl").textContent = nf(items.length - own);
   document.getElementById("tally").hidden = items.length === 0;
   document.getElementById("clear").disabled = items.length === 0;
   document.getElementById("clearCollections").disabled = items.length === 0;
@@ -664,11 +901,27 @@ function afterItemsChanged(){
   const sim = document.querySelector('button[data-mode="similarity"]');
   const content = document.querySelector('button[data-mode="content"]');
   const overSimilarity = items.length > MAX_SIMILARITY;
-  const limitTitle = overSimilarity ? "Supports up to " + MAX_SIMILARITY + " images." : "";
-  sim.disabled = overSimilarity; sim.title = limitTitle;
-  content.disabled = overSimilarity; content.title = limitTitle;
-  document.getElementById("simLimit").hidden = !overSimilarity;
-  if (overSimilarity && (mode === "similarity" || mode === "content")) setMode("hue");
+  const overContent = items.length > MAX_CONTENT;
+  sim.disabled = overSimilarity;
+  sim.title = overSimilarity ? "Supports up to " + nf(MAX_SIMILARITY) + " images." : "";
+  content.disabled = overContent;
+  content.title = overContent ? "Supports up to " + nf(MAX_CONTENT) + " images." : "";
+  document.getElementById("simLimit").hidden = !overContent;
+  document.getElementById("simLimitTitle").textContent = overSimilarity
+    ? "Similarity and Content are unavailable for this collection." : "Content is unavailable for this collection.";
+  document.getElementById("simLimitText").textContent = overSimilarity
+    ? "They support up to " + nf(MAX_SIMILARITY) + " and " + nf(MAX_CONTENT) + " images. Use Hue instead."
+    : "It supports up to " + nf(MAX_CONTENT) + " images. Use Similarity or Hue instead.";
+  if (overSimilarity && mode === "similarity") setMode("hue");
+  if (overContent && mode === "content") setMode("hue");
+  document.getElementById("loadedCard").hidden = own === 0;
+  document.getElementById("loadedName").textContent = sources.length === 1 ? sources[0] : sources.length + " sources";
+  const jsonOnly = sources.length > 0 && sources.every(function(n){ return /\.json$/i.test(n); });
+  document.getElementById("iconJson").hidden = !jsonOnly;
+  document.getElementById("iconFolder").hidden = jsonOnly;
+  document.getElementById("loadedCount").textContent = nf(items.length) + " of " + nf(MAX_IMAGES) + " images";
+  document.getElementById("sourcePicker").hidden = own > 0;
+  document.getElementById("addMore").hidden = own === 0;
   if (items.length) emptyEl.textContent = "Press Run to arrange them.";
 }
 
@@ -1199,8 +1452,9 @@ async function runFeatureLayout(job, featureVectors, label){
 
 async function buildLayout(which){
   if (!items.length) return;
-  if ((which === "similarity" || which === "content") && items.length > MAX_SIMILARITY){
-    say((which === "content" ? "Content" : "Similarity") + " supports up to " + MAX_SIMILARITY +
+  const limit = which === "content" ? MAX_CONTENT : which === "similarity" ? MAX_SIMILARITY : MAX_IMAGES;
+  if (items.length > limit){
+    say((which === "content" ? "Content" : "Similarity") + " supports up to " + nf(limit) +
       " images. Choose Hue, Light, or Name for larger canvases.");
     return;
   }
@@ -1251,6 +1505,7 @@ function applyLayout(layout){
   worldWidth = isSpaced ? layout.width : WORLD;
   worldHeight = isSpaced ? layout.height : WORLD;
   items.forEach(function(it, i){
+    it.placed = true;   // images appear once a method has positioned them
     it.tgt.x = isSpaced ? pts[i].x : pts[i].x*WORLD;
     it.tgt.y = isSpaced ? pts[i].y : pts[i].y*WORLD;
   });
@@ -1270,31 +1525,33 @@ function fitView(){
 }
 
 
+// The canvas is redrawn only when the view, the images or their positions
+// changed, and rests while a collection is being read.
+let reading = false, lastView = "";
 function frame(){
+  if (reading){ requestAnimationFrame(frame); return; }
+  let moving = false;
+  for (const it of items){
+    const dx = it.tgt.x - it.cur.x, dy = it.tgt.y - it.cur.y;
+    if (it.animated) moving = true;
+    if (dx === 0 && dy === 0) continue;
+    moving = true;
+    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05){ it.cur.x = it.tgt.x; it.cur.y = it.tgt.y; }
+    else { it.cur.x += dx*0.14; it.cur.y += dy*0.14; }
+  }
+  const nowView = [view.k, view.x, view.y, W, H, dpr, tileSize, items.length].join();
+  if (!moving && nowView === lastView){ requestAnimationFrame(frame); return; }
+  lastView = nowView;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#FDFCFE"; ctx.fillRect(0, 0, W, H);
   ctx.setTransform(dpr*view.k, 0, 0, dpr*view.k, dpr*view.x, dpr*view.y);
   const x0 = -view.x/view.k - tileSize, x1 = (W-view.x)/view.k + tileSize;
   const y0 = -view.y/view.k - tileSize, y1 = (H-view.y)/view.k + tileSize;
-  const lwBase = 2.4/view.k;   // constant 2.4px on screen at any zoom
   for (const it of items){
-    it.cur.x += (it.tgt.x - it.cur.x)*0.14;
-    it.cur.y += (it.tgt.y - it.cur.y)*0.14;
-    if (it.cur.x < x0 || it.cur.x > x1 || it.cur.y < y0 || it.cur.y > y1) continue;
+    if (!it.placed || it.cur.x < x0 || it.cur.x > x1 || it.cur.y < y0 || it.cur.y > y1) continue;
     const s = Math.min(tileSize/it.w, tileSize/it.h), w = it.w*s, h = it.h*s;
     const px = it.cur.x - w/2, py = it.cur.y - h/2;
     ctx.drawImage(it.thumb, px, py, w, h);
-    // The border is drawn INSET, fully inside the tile's own reserved box.
-    // At low zoom (many thumbnails on screen) a constant on-screen stroke
-    // width can exceed the gap reserved between neighbours; drawing it
-    // outward, as before, made touching tiles' borders visually fuse into
-    // what reads as overlap even though the images themselves never
-    // overlap. Keeping the stroke inside the box removes that illusion
-    // without moving a single thumbnail.
-    const lw = Math.min(lwBase, Math.min(w, h)*0.4);
-    ctx.strokeStyle = EDGE[it.origin] || EDGE.own;
-    ctx.lineWidth = lw;
-    ctx.strokeRect(px + lw/2, py + lw/2, Math.max(0, w-lw), Math.max(0, h-lw));
   }
   requestAnimationFrame(frame);
 }
@@ -1333,6 +1590,7 @@ function inspect(e){
   const wx = (e.clientX - r.left - view.x)/view.k, wy = (e.clientY - r.top - view.y)/view.k;
   for (let i = items.length-1; i >= 0; i--){
     const it = items[i], s = Math.min(tileSize/it.w, tileSize/it.h);
+    if (!it.placed) continue;
     if (Math.abs(wx - it.cur.x) <= it.w*s/2 && Math.abs(wy - it.cur.y) <= it.h*s/2){
       const d = document.getElementById("detail");
       d.querySelector("img").src = it.url;
@@ -1371,17 +1629,17 @@ document.getElementById("run").addEventListener("click", function(){
 function clearCanvas(){
   if (tsneJob) tsneJob.cancelled = true;
   items.forEach(function(it){ URL.revokeObjectURL(it.url); });
-  items.length = 0; layoutCache = {}; legendEl.textContent = "";
+  items.length = 0; sources.length = 0; layoutCache = {}; legendEl.textContent = "";
   loadedIds.clear();
   selectedId = null;
   renderPicker();
   renderDonate();
   afterItemsChanged();
   document.getElementById("stepShare").classList.add("off");
-  emptyEl.textContent = "Load a collection, or drop your own images, then press Run.";
+  emptyEl.textContent = "Drop a folder or a JSON file anywhere, then press Run.";
   emptyEl.classList.remove("hide");
   say("");
-  loadState.textContent = "Up to " + MAX_IMAGES + " images on one canvas.";
+  loadState.textContent = "Up to " + nf(MAX_IMAGES) + " images on one canvas.";
   showLoadReport([]);
 }
 
@@ -1391,28 +1649,40 @@ document.getElementById("clearCollections").addEventListener("click", clearCanva
 
 const zone = document.getElementById("zone"), pick = document.getElementById("pick");
 const pickFolder = document.getElementById("pickFolder");
-zone.addEventListener("click", function(){ pick.click(); });
+const pickJson = document.getElementById("pickJson"), dropOverlay = document.getElementById("dropOverlay");
+document.getElementById("chooseJson").addEventListener("click", function(){ pickJson.click(); });
+pickJson.addEventListener("change", async function(e){
+  await addAny(e.target.files);
+  e.target.value = "";
+});
+document.getElementById("addMore").addEventListener("click", function(){
+  document.getElementById("sourcePicker").hidden = false;
+  this.hidden = true;
+});
+function showDropping(on){ zone.classList.toggle("over", on); dropOverlay.classList.toggle("show", on); }
 document.getElementById("chooseFiles").addEventListener("click", function(){ pick.click(); });
 document.getElementById("chooseFolder").addEventListener("click", function(){ pickFolder.click(); });
 pick.addEventListener("change", async function(e){
-  await addFiles(e.target.files);
+  await addAny(e.target.files);
   e.target.value = "";
 });
 pickFolder.addEventListener("change", async function(e){
-  await addFiles(e.target.files);
+  await addAny(e.target.files);
   e.target.value = "";
 });
 ["dragenter","dragover"].forEach(function(ev){
   window.addEventListener(ev, function(e){
     e.preventDefault();
-    zone.classList.add("over");
+    showDropping(true);
   });
 });
-window.addEventListener("dragleave", function(){ zone.classList.remove("over"); });
+// Leaving the window has no element to go to; moving between elements does.
+window.addEventListener("dragleave", function(e){ if (!e.relatedTarget) showDropping(false); });
 window.addEventListener("drop", async function(e){
-  e.preventDefault(); zone.classList.remove("over");
+  e.preventDefault(); showDropping(false);
+  if (reading) return;
   loadState.textContent = "Reading dropped files and folders…";
-  try { await addFiles(await filesFromDrop(e.dataTransfer)); }
+  try { await addAny(await filesFromDrop(e.dataTransfer)); }
   catch (err){ loadState.textContent = "Could not read that drop. Try Choose folder instead."; }
 });
 

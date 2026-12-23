@@ -62,7 +62,7 @@ viewing; Hue and Similarity are calculated from a representative static frame.
 
 Each participant's Lab runs only in that participant's browser. The seminar lead
 cannot automatically access those local images. Participants must submit their
-chosen originals through the donation form (or send them to the lead by another
+chosen originals through the donation form in **Collections** (or send them to the lead by another
 agreed method). At the end of the session, the lead downloads the submissions
 into one folder and passes it through the authorised publication workflow. The
 public **Collections** view then lists the published collection.

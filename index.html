@@ -440,11 +440,16 @@ canvas.moving.over{cursor:move}
 
 
     <div class="step off" id="stepShare">
-      <h2><span class="num">3</span> <span id="shareTitle">Record &amp; contribute</span></h2>
+      <h2><span class="num">3</span> Record</h2>
       <div class="row" style="margin-bottom:12px">
         <button id="expPng">Save view</button>
         <button id="expCsv">Save layout</button>
       </div>
+    </div>
+
+
+    <div class="step" id="stepDonate" hidden>
+      <h2><span class="num az">4</span> Contribute</h2>
       <div id="donateBox"></div>
     </div>
 
@@ -531,8 +536,7 @@ function showPublicView(next){
   document.getElementById("vCollections").classList.toggle("on", collections);
   document.getElementById("vLab").setAttribute("aria-selected", String(!collections));
   document.getElementById("vCollections").setAttribute("aria-selected", String(collections));
-  document.getElementById("shareTitle").textContent = collections ? "Record" : "Record & contribute";
-  document.getElementById("donateBox").hidden = collections;
+  document.getElementById("stepDonate").hidden = !collections;
   emptyEl.textContent = items.length ? "Press Run to arrange them." :
     (collections ? "Choose a published collection, then press Run." :
       "Drop a folder or a JSON file anywhere, then press Run.");
@@ -2246,22 +2250,16 @@ async function selectAndLoad(c){
 }
 
 
+// Shown in Collections, where contributed images end up.
 function renderDonate(){
-  const box = document.getElementById("donateBox");
   const c = selectedId ? collById(selectedId) : null;
-  if (c && c.locked){
-    box.innerHTML = '<div class="notice"><b>' + escapeHtml(collectionTitle(c)) +
-      ' is locked.</b> No further images can be added. You can still load, arrange ' +
-      'and export it.</div>';
-    return;
-  }
-  const where = c ? escapeHtml(collectionTitle(c)) : "a new collection";
-  box.innerHTML =
+  const locked = c && c.locked;
+  const where = c && !locked ? "“" + escapeHtml(collectionTitle(c)) + "”" : "a new collection";
+  document.getElementById("donateBox").innerHTML =
+    '<p>Send your original files to ' + where + '.' +
+    (locked ? ' “' + escapeHtml(collectionTitle(c)) + '” is locked, so it takes no more images.' : '') + '</p>' +
     '<div class="notice az" style="margin-bottom:11px"><b>Donating is public and ' +
-    'permanent.</b> Your images join the open collection under CC BY 4.0. Everything ' +
-    'up to this point stayed in your browser.</div>' +
-    '<p style="margin:0 0 8px;color:var(--ink2);font-size:12.5px">Send your original ' +
-    'files to ' + where + ':</p>' +
+    'permanent.</b> Your images join the open collection under CC BY 4.0.</div>' +
     '<a class="btn" style="border-color:var(--azure);color:var(--azure)" href="' +
     UPLOAD_URL + '" target="_blank" rel="noopener">Donate your images &rarr;</a>';
 }

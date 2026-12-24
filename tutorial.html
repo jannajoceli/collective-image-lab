@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Collective Image Lab &middot; Tutorial</title>
-<meta name="description" content="How to run a session with the Collective Image Lab: the Lab and Collections panels, arranging by Similarity, Content and Hue, moving around the canvas, supported images and capacity, saving and contributing.">
+<meta name="description" content="How to run a session with the Collective Image Lab: the Lab and Collections panels, arranging by Similarity, Content, Hue and Metadata, moving around the canvas, supported images and capacity, saving and contributing.">
 <style>
 :root{
   /* Tokens taken directly from collective-image-lab/index.html */
@@ -200,8 +200,8 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
     <div class="rule"></div>
     <p class="sub">The same images, read more than one way.</p>
     <p class="lede">A browser tool for looking at a room&rsquo;s worth of images together.
-      Participants load their own images, arrange them by visual similarity, by image content
-      or by hue, and open published collections built by earlier sessions. Everything runs in
+      Participants load their own images, arrange them by visual similarity, by image content,
+      by hue or by their metadata, and open published collections built by earlier sessions. Everything runs in
       the browser; the page uploads nothing.</p>
 
     <div class="legend" aria-label="Colour key used throughout this page">
@@ -227,7 +227,8 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
         <li><a href="#hosting">What is hosted where</a></li>
         <li><a href="#panels">Lab and Collections</a></li>
         <li><a href="#session">Running a session</a></li>
-        <li><a href="#arrange">The three arrangements</a></li>
+        <li><a href="#arrange">Similarity, Content and Hue</a></li>
+        <li><a href="#metadata">Metadata</a></li>
         <li><a href="#canvas">Reading the canvas</a></li>
         <li><a href="#capacity">Images and capacity</a></li>
         <li><a href="#explore">Opening a collection</a></li>
@@ -273,7 +274,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             <h3>Lab</h3>
             <p>A participant&rsquo;s own images, held in their browser for the session and gone
               when the tab closes.</p>
-            <p class="steps">1 Your images &rarr; 2 Arrange &rarr; 3 Record</p>
+            <p class="steps">1 Your collection &rarr; 2 Arrange &rarr; 3 Record</p>
           </div>
           <div class="panel shared">
             <h3>Collections</h3>
@@ -288,8 +289,8 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           from either source, is arranged by the same methods.</p>
 
         <h3>Loading your own images</h3>
-        <p>Drop a <strong>folder</strong> or a <strong>JSON file</strong> anywhere on the page, or
-          click either one in step 1 to choose it. <strong>Choose single images instead</strong>
+        <p>Drop a <strong>folder</strong>, a <strong>JSON file</strong> or a <strong>CSV</strong> anywhere on the page, or
+          click one in step 1 to choose it. <strong>Choose single images instead</strong>
           picks files one by one. Dropped folders are read through their subfolders, and files are
           ordered by name before loading, so a numbered set stays in its own order. A progress bar
           runs while images are read; step 1 then shows the name of what you loaded and how many
@@ -300,7 +301,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           file opens faster. Make one with <a href="https://jannajoceli.github.io/imgnetmaker/">ImgNetMaker</a>:
           start from a folder or from a CSV of image links, then press
           <strong>Download JSON file</strong>. The file holds a small copy of every image as a data
-          URL, so it opens much faster than the folder and can be shared with a whole class.
+          URL, together with every column of the CSV, so it opens much faster than the folder and can be shared with a whole class.
           Choose 256 px for most collections, 512 px to look closely at single images, or 128 px for older laptops.</p>
         <p>Any other JSON file works too, as long as each record holds an image as a data URL.
           Links to images are not enough. Animated GIFs become still images in ImgNetMaker&rsquo;s
@@ -337,7 +338,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           <li>
             <b>Arrange, and arrange again</b>
             <span>Run <strong>Similarity</strong>, then <strong>Content</strong>, then
-              <strong>Hue</strong>, on the same set. The gaps between the three arrangements are
+              <strong>Hue</strong>, on the same set. With metadata at hand, add <strong>Metadata</strong>. The gaps between the arrangements are
               usually where the discussion starts.</span>
           </li>
           <li>
@@ -360,7 +361,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           <li class="a">
             <b>Close on what the arrangement can and cannot see</b>
             <span>Hue reads colour. Similarity reads colour and composition. Content reads a
-              pretrained model&rsquo;s sense of subject matter. None of them reads intent or
+              pretrained model&rsquo;s sense of subject matter. Metadata reads what a platform or a person recorded. None of them reads intent or
               provenance &mdash; which is the point worth landing.</span>
           </li>
         </ol>
@@ -368,7 +369,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
 
       <section id="arrange">
         <p class="eyebrow">04 &middot; Arranging</p>
-        <h2>The three arrangements</h2>
+        <h2>Similarity, Content and Hue</h2>
         <p>Choose a method in step 2, then press <strong>Run</strong>. Each run is computed from
           scratch on the machine in front of you; the status box at the bottom left counts it
           through, and a line at the bottom right names the arrangement currently on screen.</p>
@@ -430,13 +431,49 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             the canvas, stops the current one.</p>
         </div>
 
-        <p>All three arrangements are calculated from a representative static frame. They analyse
+        <p>These three arrangements are calculated from a representative static frame. They analyse
           appearance, not motion, so an animated GIF is read on the strength of one frame even
           though it stays animated on screen.</p>
       </section>
 
+      <section id="metadata">
+        <p class="eyebrow">05 &middot; Arranging with data</p>
+        <h2>Metadata</h2>
+        <p><strong>Metadata</strong> places each image by what your data says about it: when it was posted,
+          how many views it had, its category, its tags. Choose a column for X and one for Y, then press
+          <strong>Run</strong>. After that, the images move as soon as you change a column.</p>
+
+        <h3>Bringing images and metadata together</h3>
+        <ul class="plain">
+          <li><strong>From ImgNetMaker:</strong> open its JSON file, or its enhanced CSV. Images and metadata
+            are already matched. The images in the JSON file are sharper.</li>
+          <li><strong>From anywhere else:</strong> open your folder, then <strong>Add a CSV</strong>. The Lab finds the
+            column that names the files: a file name, an ID inside the file name, or a link.
+            <strong>Check the matching</strong> shows what was found.</li>
+          <li><strong>No CSV yet?</strong> <strong>How to connect metadata</strong> offers a starter table with your file names, to fill in.</li>
+        </ul>
+        <p>The Lab recognises dates, numbers, lengths of time, categories, tags and text. If it reads a column wrongly,
+          change it in <strong>Check how the columns were read</strong>.</p>
+
+        <h3>What the positions mean</h3>
+        <table>
+          <thead><tr><th>Column</th><th>Position</th></tr></thead>
+          <tbody>
+            <tr><td>Date or number</td><td><strong>By value</strong>: distance has a meaning. <strong>In order</strong>: only the ranking counts</td></tr>
+            <tr><td>Category</td><td>One group for each category</td></tr>
+            <tr><td>Tags</td><td>One group for each tag you list. An image with several tags appears in each group; point at it to see all its copies</td></tr>
+            <tr><td>Text</td><td>One group for each word you list</td></tr>
+            <tr><td>Nothing</td><td>A bee swarm: images gather along the other axis</td></tr>
+          </tbody>
+        </table>
+        <p>Inside a group, images are only spread out so you can see them. Images with no value stay in a strip of
+          their own, so what is missing from the data stays visible.</p>
+        <p>Try the same collection by date and views, then by category and tags, and compare it with
+          <strong>Similarity</strong>: do images that look alike also share their metadata?</p>
+      </section>
+
       <section id="canvas">
-        <p class="eyebrow">05 &middot; The canvas</p>
+        <p class="eyebrow">06 &middot; The canvas</p>
         <h2>Reading the canvas</h2>
         <p>The arrangement is not a finished picture to be received; it is something to move
           around in. Thumbnails ease into position, and the view can be pushed well past the
@@ -467,14 +504,14 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           collection. Click any thumbnail to see which of the two it is; <strong>Save
           layout</strong> records it for every image.</p>
         <p>Annotations stay on their images as you zoom, and <strong>Save view</strong> includes them
-          in the picture. They belong to one arrangement: pressing Run again removes them, after asking you.
+          in the picture. They belong to one arrangement: in Similarity, Content and Hue, pressing Run again removes them, after asking you. In Metadata, each choice of columns keeps its own.
           <strong>Explore</strong> brings back dragging and clicking.</p>
         <p><strong>Clear canvas</strong>, at the foot of step 1, empties everything and returns
           the tool to its starting state.</p>
       </section>
 
       <section id="capacity">
-        <p class="eyebrow">06 &middot; Limits</p>
+        <p class="eyebrow">07 &middot; Limits</p>
         <h2>Supported images and capacity</h2>
         <p>The maximum is 3,000 images per collection or canvas. JPEG, PNG, WebP and GIF
           files are accepted, along with anything else the browser can decode as an image. GIF
@@ -488,6 +525,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             <tr><td>Content</td><td class="n">3,000</td>
               <td>&mdash;</td></tr>
             <tr><td>Hue</td><td class="n">3,000</td><td>&mdash;</td></tr>
+            <tr><td>Metadata</td><td class="n">3,000</td><td>&mdash;</td></tr>
             <tr><td>Collection or canvas</td><td class="n">3,000</td>
               <td>Loading stops at the limit and says so</td></tr>
           </tbody>
@@ -507,7 +545,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
       </section>
 
       <section id="explore">
-        <p class="eyebrow">07 &middot; Shared sets</p>
+        <p class="eyebrow">08 &middot; Shared sets</p>
         <h2>Opening a collection</h2>
         <p>Switch to <strong>Collections</strong> and open the picker in step 1. Each entry gives
           the collection&rsquo;s name, how many images it holds and how large it is; the line above
@@ -534,7 +572,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
       </section>
 
       <section id="share">
-        <p class="eyebrow">08 &middot; Keeping and contributing</p>
+        <p class="eyebrow">09 &middot; Keeping and contributing</p>
         <h2>Saving and contributing</h2>
         <p>Step 3 appears once an arrangement has run. It holds two exports. The route into the
           shared archive is step 4 of Collections.</p>
@@ -549,7 +587,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
             <h3>Save layout</h3>
             <p>A CSV of the arrangement: one row per image with its position as x and y between 0
               and 1, whether it is yours or from a collection, and its filename. Enough to rebuild
-              or re-plot the arrangement elsewhere. It also marks the images you moved by hand, and those inside a circle or closed shape you drew, by its label.</p>
+              or re-plot the arrangement elsewhere. It also marks the images you moved by hand, and those inside a circle or closed shape you drew, by its label. For Metadata it adds the two chosen columns, with one row for each place an image appears in.</p>
           </div>
         </div>
 
@@ -571,7 +609,7 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
       </section>
 
       <section id="publishing">
-        <p class="eyebrow">09 &middot; Publishing</p>
+        <p class="eyebrow">10 &middot; Publishing</p>
         <h2>Getting a collection published</h2>
         <p>Turning a folder of contributed images into a published collection is done with a
           separate, access-controlled builder, and the resulting files are committed to the

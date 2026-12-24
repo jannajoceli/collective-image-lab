@@ -58,7 +58,7 @@ button,.btn{background:#fff;color:var(--ink);border:1px solid var(--line2);borde
 button:hover,.btn:hover{border-color:var(--ink2)}
 button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
 .views button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-button[data-mode]{flex:0 0 calc(33.333% - 4px);min-width:0;text-align:center;padding:8px 6px}
+button[data-mode]{flex:0 0 calc(50% - 3px);min-width:0;text-align:center;padding:8px 6px}
 button[data-mode].on{background:var(--violet);border-color:var(--violet);color:#fff}
 .go{width:100%;padding:11px;font-size:13px;font-weight:600;color:#fff;border:0;
   background:linear-gradient(90deg,var(--violet),var(--magenta));
@@ -320,6 +320,54 @@ canvas.moving.over{cursor:move}
     .screen, .lockup { transition: none; }
     body.live .lockup { transform: none; }
   }
+
+/* ── metadata ── */
+.zone .lead{display:block;margin-top:2px;color:var(--ink2);font-size:12.5px}
+.source.wide{flex-direction:row;gap:12px;width:100%;text-align:left;padding:10px 12px;margin:-4px 0 12px}
+.source.wide span{display:block}
+.source.wide b{display:block}
+#clear:not(:disabled),#clearCollections:not(:disabled){border-color:var(--violet);color:var(--violet);font-weight:600}
+#clear:not(:disabled):hover,#clearCollections:not(:disabled):hover{background:#F6F1FF}
+.call{border:2px solid var(--violet)!important;background:#F6F1FF}
+.meta-state{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;margin-bottom:10px;font-size:12px;color:var(--ink2)}
+.meta-state b{display:block;color:var(--ink);font-size:12.5px;font-weight:600}
+.meta-state.warn{border-color:var(--amber-line);background:var(--amber-bg);color:var(--amber-ink)}
+.meta-state .linklike{margin-top:3px;color:inherit}
+#axes{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px;margin-bottom:11px}
+#axes label{display:block;font-weight:600;font-size:12.5px;margin-bottom:5px}
+.seg{display:flex;margin-top:7px;background:#F1EFF8;border-radius:8px;padding:2px}
+.seg button{flex:1;border:0;background:none;font-size:12px;padding:5px 4px;border-radius:6px;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(23,20,66,.14)}
+.words{margin-top:7px}
+.words small{display:block;margin-top:4px;font-size:11.5px;color:var(--ink2);line-height:1.45}
+#mswap{display:block;margin:11px auto}
+#metaCols,#times{margin:10px 0 0;font-size:12px}
+#times:empty{display:none}
+.about h3{margin:12px 0 0;font-size:12px}
+.about h3+.hint{margin-top:4px}
+#card{position:absolute;z-index:4;pointer-events:none;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:12.5px;max-width:280px;box-shadow:0 8px 24px rgba(23,20,66,.12);overflow-wrap:anywhere}
+#card b{display:block;line-height:1.35;margin-bottom:4px}
+#card span{display:block;color:var(--ink2)}
+#sheet{position:absolute;inset:0;z-index:8;background:#fff;overflow:auto;padding:22px 26px}
+#sheet h1{font-size:18px;margin:0 0 4px}
+#sheet h2{font-size:14px;margin:24px 0 4px}
+#sheet p{margin:0 0 8px;color:var(--ink2);max-width:640px}
+#sheet label{display:block;font-weight:600;margin:16px 0 6px}
+#sheetDone{position:absolute;right:20px;top:18px;padding:8px 16px}
+#sheet table{border-collapse:collapse;width:100%;max-width:980px;margin-top:14px;font-size:13px}
+#sheet th,#sheet td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#sheet th{color:var(--dim);font-weight:500}
+#sheet td:first-child{font-weight:600}
+#sheet td select{width:178px}
+#sheet .pick{max-width:320px}
+.ask{color:var(--amber-ink);background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:6px;padding:3px 7px;display:inline-block;font-size:12px}
+.sum{display:flex;gap:28px;flex-wrap:wrap;margin:16px 0 4px}
+.sum div{font-size:12.5px;color:var(--ink2)}
+.sum strong{display:block;font-size:25px;line-height:1.2;color:var(--ink)}
+#detail .meta{white-space:pre-line;text-align:center;max-width:80vw;overflow-wrap:anywhere}
+.go:disabled{opacity:1}
+#labSource .row{align-items:center}
+#clear:not(:disabled){flex:1 0 100%;padding:9px}
 </style>
 </head>
 <body>
@@ -396,19 +444,20 @@ canvas.moving.over{cursor:move}
 
 
     <div class="step" id="labSource">
-      <h2><span class="num">1</span> Your images</h2>
+      <h2><span class="num">1</span> Your collection</h2>
       <div id="loadedCard" hidden>
         <div class="loaded-card"><span id="iconFolder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2.5h10V19H3z"/></svg></span><span id="iconJson" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M10.5 11.5c-1 0-1 .6-1 1.300s0 1.200-.8 1.200c.8 0 .8.6.8 1.300s0 1.300 1 1.300M13.500 11.500c1 0 1 .6 1 1.300s0 1.200.8 1.200c-.8 0-.8.6-.8 1.300s0 1.300-1 1.300"/></svg></span><div class="t"><b id="loadedName"></b><span id="loadedCount"></span></div></div>
       </div>
       <div id="sourcePicker">
-        <div class="zone" id="zone"><b>Drop your collection here</b>
+        <div class="zone" id="zone"><b>Drop your collection here</b><span class="lead">Images alone or with their metadata</span>
           <div class="source-row">
-            <button class="source" id="chooseFolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2.5h10V19H3z"/></svg><b>Folder</b></button>
-            <button class="source" id="chooseJson" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M10.5 11.5c-1 0-1 .6-1 1.300s0 1.200-.8 1.200c.8 0 .8.6.8 1.300s0 1.300 1 1.300M13.500 11.500c1 0 1 .6 1 1.300s0 1.200.8 1.200c-.8 0-.8.6-.8 1.300s0 1.300-1 1.300"/></svg><b>JSON file</b></button>
+            <button class="source" id="chooseFolder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2.5h10V19H3z"/></svg><b>Folder</b><span>images</span></button>
+            <button class="source" id="chooseJson" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M10.5 11.5c-1 0-1 .6-1 1.300s0 1.200-.8 1.200c.8 0 .8.6.8 1.300s0 1.300 1 1.300M13.500 11.500c1 0 1 .6 1 1.300s0 1.200.8 1.200c-.8 0-.8.6-.8 1.300s0 1.300-1 1.300"/></svg><b>JSON file</b><span>images and metadata</span></button>
           </div>
-          Drop either one, or click to choose</div>
-        <p class="hint" style="margin:10px 0 8px;color:var(--ink2);font-size:12px">Large collection? Turn your folder into a JSON file with
-          <a href="https://jannajoceli.github.io/imgnetmaker/" target="_blank" rel="noopener">ImgNetMaker</a>. It opens much faster.</p>
+          <button class="source wide" id="chooseCsv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14"/></svg><span><b>CSV file</b><span>metadata for your folder, or both from ImgNetMaker</span></span></button>
+          Drop them here, or click to choose</div>
+        <p class="hint" style="margin:10px 0 8px;color:var(--ink2);font-size:12px">Large collection? Make a JSON file with
+          <a href="https://jannajoceli.github.io/imgnetmaker/" target="_blank" rel="noopener">ImgNetMaker</a>. It opens fast, and its images are sharper than in the CSV.</p>
         <button class="linklike" id="chooseFiles" type="button">Choose single images instead</button>
       </div>
       <progress id="loadProgress" max="1" value="0" hidden></progress>
@@ -417,11 +466,12 @@ canvas.moving.over{cursor:move}
         <summary id="loadReportSummary">Skipped files</summary>
         <ul id="loadReportList"></ul>
       </details>
+      <div class="meta-state" id="metaState" role="status" hidden style="margin-top:10px"></div>
       <div class="tally" id="tally" hidden>
         <i><span id="cntOwn">0</span> yours</i>
         <i><span id="cntColl">0</span> from a collection</i>
       </div>
-      <div class="row" style="margin-top:10px"><button id="addMore" type="button" hidden>Add more</button><button id="clear" disabled>Clear canvas</button></div>
+      <div class="row" style="margin-top:10px"><button id="addCsv" type="button" hidden>Add a CSV</button><button id="addMore" type="button" hidden>Add more</button><button id="clear" disabled>Clear canvas</button></div>
     </div>
 
 
@@ -432,12 +482,38 @@ canvas.moving.over{cursor:move}
         <button data-mode="similarity">Similarity</button>
         <button data-mode="content">Content</button>
         <button data-mode="hue">Hue</button>
+        <button data-mode="metadata">Metadata</button>
+      </div>
+      <div class="notice" id="needMeta" hidden style="margin-bottom:11px"></div>
+      <div id="axes" hidden>
+        <label for="mx">X: left to right</label><select id="mx"></select><div class="seg" id="mxs"></div><div class="words" id="mxw" hidden></div>
+        <button id="mswap" type="button">&#8645; Swap X and Y</button>
+        <label for="my">Y: bottom to top</label><select id="my"></select><div class="seg" id="mys"></div><div class="words" id="myw" hidden></div>
+        <p id="times" role="status"></p>
+        <p id="metaCols"></p>
+        <button class="linklike" id="showcols" type="button">Check how the columns were read</button>
       </div>
       <div class="notice" id="simLimit" hidden style="margin-bottom:11px">
         <b id="simLimitTitle"></b> <span id="simLimitText"></span>
       </div>
       <button class="go" id="run">Run</button>
-      <details class="about">
+      <details class="about" id="aboutMeta" hidden>
+        <summary>About the positions</summary>
+        <h3>Dates and numbers</h3>
+        <p class="hint"><b>By value:</b> distance has a meaning. Two images from the same day sit together, and one from last year sits far away.</p>
+        <p class="hint"><b>In order:</b> only the ranking counts. First to last, with the same space for each image.</p>
+        <h3>Groups</h3>
+        <p class="hint"><b>Categories:</b> one group for each category in your data.</p>
+        <p class="hint"><b>Tags:</b> one group for each tag you list, starting with the most common. An image with several tags appears in each group.</p>
+        <p class="hint"><b>Text:</b> for titles and descriptions. One group for each word you list. An image can be in several.</p>
+        <h3>One column only</h3>
+        <p class="hint"><b>Nothing (bee swarm):</b> choose a column for X and nothing for Y, or the other way round. Images gather along one line.</p>
+        <h3>Good to know</h3>
+        <p class="hint">Inside a group, images are only spread out so you can see them. Images with no value stay in their own strip.</p>
+        <p class="hint">Very uneven numbers, such as views, use a logarithmic scale.</p>
+        <p class="hint">Each choice of columns keeps its own annotations. You can move images that overlap; press Run to put them back.</p>
+      </details>
+      <details class="about" id="aboutOther">
         <summary>About the arrangements</summary>
         <p class="hint">Similarity and Content will not come out identical twice. Hue will.</p>
         <p class="hint">All three support up to 3,000 images; above 1,000, Similarity and
@@ -466,14 +542,14 @@ canvas.moving.over{cursor:move}
 
 
     <div class="credit">Collective Image Lab<br>Made with &hearts; &amp; &#10024; by Janna Joceli Omena<br>Department of Digital Humanities,<br><span class="institution">King&rsquo;s College London</span>
-      <p class="cite">If you use this tool, please cite it: <a href="https://doi.org/10.5281/zenodo.24206570" target="_blank" rel="noopener">doi.org/10.5281/zenodo.24206570</a></p>Version 1.1.0 &middot; <a href="https://github.com/jannajoceli/collective-image-lab" target="_blank" rel="noopener">GitHub</a></div>
+      <p class="cite">If you use this tool, please cite it: <a href="https://doi.org/10.5281/zenodo.24206570" target="_blank" rel="noopener">doi.org/10.5281/zenodo.24206570</a></p>Version 2.0.0 &middot; <a href="https://github.com/jannajoceli/collective-image-lab" target="_blank" rel="noopener">GitHub</a></div>
 </aside>
 
 
 <main>
   <canvas id="cv"></canvas>
-  <div id="dropOverlay" aria-hidden="true"><b>Drop to open</b>A folder of images or a JSON file</div>
-  <div id="empty">Drop a folder or a JSON file anywhere, then press Run.</div>
+  <div id="dropOverlay" aria-hidden="true"><b>Drop to open</b>A folder of images, a JSON file or a CSV</div>
+  <div id="empty">Drop a folder, a JSON file or a CSV anywhere, then press Run.</div>
   <div id="status" class="hide"></div>
   <div id="canvasTools" hidden>
     <div class="bar" role="toolbar" aria-label="Canvas tools">
@@ -482,6 +558,7 @@ canvas.moving.over{cursor:move}
       <button id="annotate" type="button" aria-pressed="false">Annotate</button>
       <span class="rule" aria-hidden="true"></span>
       <button id="undo" type="button" disabled>Undo</button>
+      <button id="showAll" type="button" hidden>Show all</button>
     </div>
     <div class="bar" id="annotateTools" role="toolbar" aria-label="Ways to annotate" hidden>
       <button data-draw="circle" type="button" title="Drag around a cluster">Circle</button>
@@ -495,12 +572,15 @@ canvas.moving.over{cursor:move}
     <button id="noteDelete" type="button">Delete</button>
   </div>
   <div id="legend"></div>
+  <div id="card" hidden></div>
+  <div id="sheet" hidden></div>
 </main>
 
 
 <div id="detail"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><div class="meta"></div></div>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <input type="file" id="pickJson" accept=".json,application/json" hidden>
+<input type="file" id="pickCsv" accept=".csv,.tsv,.tab,.txt,text/csv" hidden>
 <input type="file" id="pickFolder" accept="image/*" webkitdirectory directory multiple hidden>
 
 
@@ -549,9 +629,10 @@ function showPublicView(next){
   document.getElementById("vLab").setAttribute("aria-selected", String(!collections));
   document.getElementById("vCollections").setAttribute("aria-selected", String(collections));
   document.getElementById("stepDonate").hidden = !collections;
+  if (window.labMode) Meta.panel();
   emptyEl.textContent = items.length ? "Press Run to arrange them." :
     (collections ? "Choose a published collection, then press Run." :
-      "Drop a folder or a JSON file anywhere, then press Run.");
+      "Drop a folder, a JSON file or a CSV anywhere, then press Run.");
 }
 
 
@@ -697,7 +778,7 @@ const sources = [];
 
 function startReading(total){
   reading = true;
-  prepareLanding(total);
+  Meta.off(); prepareLanding(total);
   loadProgress.hidden = false;
   loadProgress.max = total;
   loadProgress.value = 0;
@@ -715,7 +796,9 @@ function finishReading(made, report, label){
   if (added.length && report.length)
     loadState.textContent = nf(added.length) + " added · " + nf(report.length) + " skipped";
   showLoadReport(report);
+  const first = !Meta.has();
   afterItemsChanged();
+  if (first && Meta.has()) setMode("metadata");
   if (added.length) sayRun();
 }
 
@@ -851,7 +934,11 @@ function recordsWithImages(json){
     if (!r || typeof r !== "object"){ without++; return; }
     const data = Object.values(r).find(isDataUrl);
     if (!data){ without++; return; }
-    out.push({ name:String(r.name || r.inm_filename || r.filename || r.file || r.id || fallback), data:data });
+    // ImgNetMaker keeps the columns together; other lists of posts have them side by side.
+    const ours = json && /^(image-data-urls|dm-collection)/.test(json.format || "");
+    const meta = r.metadata && typeof r.metadata === "object" ? Meta.flat(r.metadata) : ours ? null : Meta.flat(r);
+    out.push({ name:String(r.name || r.inm_filename || r.filename || r.file || r.id || fallback), data:data,
+      meta:meta && Object.keys(meta).some(function(k){ return k !== "name"; }) ? meta : null });
   });
   return { records:out, without:without };
 }
@@ -868,52 +955,134 @@ async function itemFromDataUrl(record, origin){
   const gif = /^data:image\/gif/i.test(record.data);
   const item = newItem(record.name, origin || "own", record.data, gif ? img : c, c.width, c.height, features(c), gif);
   if (s < 1 && !gif) item.full = record.data;
+  if (record.meta) item.own = record.meta;
   return item;
 }
 
+// Images win over JSON files, and tables join the images they belong to.
+async function addAny(list){
+  if (reading) return;
+  const files = Array.from(list), images = files.filter(isImage);
+  const isTable = function(f){ return /\.(csv|tsv|tab)$/i.test(f.name) || (/\.txt$/i.test(f.name) && files.length === 1); };
+  const tables = files.filter(isTable).slice(0, 5);
+  const json = files.filter(function(f){ return /\.json$/i.test(f.name) || f.type === "application/json"; });
+  if (images.length){ dropTiles(); await addFiles(files.filter(function(f){ return !isTable(f); })); }
+  else if (json.length) for (const f of json) await addJson(f);
+  else if (!tables.length){ await addFiles(files); return; }
+  await addTables(tables, images.length > 0);
+}
+
 async function addJson(file){
-  const report = [];
   loadState.textContent = "Opening " + file.name + "…";
-  let found;
-  try { found = recordsWithImages(JSON.parse(await file.text())); }
+  let json, found;
+  try { json = JSON.parse(await file.text()); found = recordsWithImages(json); }
   catch (err){
     console.warn(file.name, err);
     loadState.textContent = "Could not read " + file.name + ". It may be incomplete or not a JSON file.";
     showLoadReport([]);
     return;
   }
-  if (!found.records.length){
-    loadState.textContent = "No images found in " + file.name +
-      ". The file needs the images themselves, as data URLs.";
+  if (found.records.length){ await addRecords(found.records, found.without, file.name); return; }
+  // No images inside: a list of posts can still be the metadata of a folder.
+  const list = Array.isArray(json) ? json : Object.values(json || {}).find(function(v){ return Array.isArray(v) && v.length && v[0] && typeof v[0] === "object"; });
+  const rows = (list || []).filter(function(r){ return r && typeof r === "object" && !Array.isArray(r); }).map(function(r){ return Meta.flat(r); });
+  if (!rows.length){
+    loadState.textContent = "No images found in " + file.name + ". The file needs the images themselves, as data URLs.";
     showLoadReport([]);
     return;
   }
+  const names = Array.from(new Set(rows.flatMap(Object.keys)));
+  await useTable({ names:names, rows:rows.map(function(r){ return names.map(function(n){ return r[n] === undefined ? "" : r[n]; }); }) }, file.name);
+}
+
+async function addRecords(records, without, label){
+  const report = [];
+  dropTiles();
   const room = Math.max(0, MAX_IMAGES - items.length);
   if (!room){
     loadState.textContent = "Canvas limit reached: " + nf(MAX_IMAGES) + " images.";
     showLoadReport([]);
     return;
   }
-  const records = found.records.slice(0, room);
-  if (found.without) report.push(nf(found.without) + " records without an image");
-  if (found.records.length > room) report.push(nf(found.records.length - room) +
-    " images beyond the limit of " + nf(MAX_IMAGES));
-  startReading(records.length);
-  const made = await inParallel(records, 24, async function(record){
+  const use = records.slice(0, room);
+  if (without) report.push(nf(without) + " rows without an image");
+  if (records.length > room) report.push(nf(records.length - room) + " images beyond the limit of " + nf(MAX_IMAGES));
+  startReading(use.length);
+  const made = await inParallel(use, 24, async function(record){
     try { return land(await itemFromDataUrl(record)); }
     catch (err){ report.push(record.name + " — could not be decoded"); return null; }
   });
-  finishReading(made, report, file.name);
+  finishReading(made, report, label);
+  const added = made.filter(Boolean).length, bad = use.length - added;
+  if (added && report.length) loadState.textContent = [nf(added) + " added", without && nf(without) + " rows without an image",
+    bad && nf(bad) + " could not be read", records.length > room && nf(records.length - room) + " beyond the limit"].filter(Boolean).join(" · ");
 }
 
-// Images win over JSON files: folders of downloaded posts often hold both.
-async function addAny(list){
-  if (reading) return;
-  const files = Array.from(list);
-  const json = files.filter(function(f){ return /\.json$/i.test(f.name) || f.type === "application/json"; });
-  if (json.length && !files.some(isImage)){
-    for (const f of json) await addJson(f);
-  } else await addFiles(files);
+/* ── CSV route: metadata for the images, the images themselves, or both ── */
+async function addTables(files, withImages){
+  const read = [];
+  for (const f of files){
+    loadState.textContent = "Opening " + f.name + "…";
+    await new Promise(function(r){ setTimeout(r, 0); });
+    try { const t = Meta.parseTable(await f.text()); if (t.rows.length) read.push({ t:t, name:f.name }); }
+    catch (err){ console.warn(f.name, err); }
+  }
+  if (!files.length) return;
+  if (!read.length){ loadState.textContent = "No rows could be read in " + files[0].name + "."; return; }
+  if (withImages){   // a folder that holds its own table
+    read.forEach(function(r){ r.fits = Meta.fits(r.t); });
+    read.sort(function(a, b){ return b.fits - a.fits; });
+    if (read[0].fits) await useTable(read[0].t, read[0].name);
+    return;
+  }
+  for (const r of read) await useTable(r.t, r.name);
+}
+
+async function useTable(t, name){
+  const at = t.names.findIndex(function(_, i){ return t.rows.slice(0, 40).some(function(r){ return isDataUrl(r[i]); }); });
+  const real = items.length && !items.some(function(it){ return it.tile; });
+  const fits = real ? Meta.fits(t) : 0;
+  if (at >= 0 && (!real || fits < items.length*0.5)){   // ImgNetMaker's enhanced CSV: the images are inside
+    const bare = Meta.cut(t), file = t.names.indexOf("inm_filename"), records = [];
+    let without = 0;
+    t.rows.forEach(function(r, i){
+      if (!isDataUrl(r[at])){ without++; return; }
+      records.push({ name:(file >= 0 && r[file]) || "image " + (i+1), data:r[at], meta:Meta.asObject(bare, bare.rows[i]) });
+    });
+    await addRecords(records, without, name);
+    return;
+  }
+  if (real){
+    const n = Meta.setTable(t);
+    afterItemsChanged();
+    loadState.textContent = n ? "" : "The rows in " + name + " do not match these images.";
+    if (n){ if (metaOn) Meta.run(); else { setMode("metadata"); sayRun(); } }
+    return;
+  }
+  // Only a table: a plain tile for each row, until the images are added.
+  dropTiles();
+  const bare = Meta.cut(t);
+  Meta.setTable(bare);
+  startReading(Math.min(MAX_IMAGES, bare.rows.length));
+  const made = await inParallel(bare.rows.slice(0, MAX_IMAGES), 24, async function(row, i){ return land(tileFor(row, i, bare)); });
+  finishReading(made, bare.rows.length > MAX_IMAGES ? [nf(bare.rows.length - MAX_IMAGES) + " rows beyond the limit of " + nf(MAX_IMAGES)] : [], name);
+}
+
+let tileThumb = null;
+function tileFor(row, i, t){
+  if (!tileThumb){
+    tileThumb = document.createElement("canvas"); tileThumb.width = 160; tileThumb.height = 90;
+    const c = tileThumb.getContext("2d");
+    c.fillStyle = "#fff"; c.fillRect(0, 0, 160, 90); c.fillStyle = "#C9C6DA"; c.fillRect(3, 3, 154, 84);
+  }
+  const it = newItem("row " + (i+1), "own", "", tileThumb, 160, 90, { vec:null, hue:0, lum:0 });
+  it.tile = true; it.own = Meta.asObject(t, row);
+  return it;
+}
+function dropTiles(){
+  if (!items.some(function(it){ return it.tile; })) return;
+  stopLayout(); Meta.off(); clearMoves();
+  items.length = 0; sources.length = 0; drops = []; arrived = []; settled = null;
 }
 
 
@@ -953,10 +1122,11 @@ function makeItem(file, origin){
 function afterItemsChanged(){
   if (tsneJob && !tsneJob.finished){ stopLayout(); say(""); }
   layoutCache = {};
+  Meta.changed();
   const own = items.filter(function(i){ return i.origin === "own"; }).length;
   document.getElementById("cntOwn").textContent = nf(own);
   document.getElementById("cntColl").textContent = nf(items.length - own);
-  document.getElementById("tally").hidden = items.length === 0;
+  document.getElementById("tally").hidden = own === 0 || own === items.length;
   document.getElementById("clear").disabled = items.length === 0;
   document.getElementById("clearCollections").disabled = items.length === 0;
   document.getElementById("stepRun").classList.toggle("off", items.length === 0);
@@ -978,14 +1148,609 @@ function afterItemsChanged(){
   if (overContent && mode === "content") setMode("hue");
   document.getElementById("loadedCard").hidden = own === 0;
   document.getElementById("loadedName").textContent = sources.length === 1 ? sources[0] : sources.length + " sources";
-  const jsonOnly = sources.length > 0 && sources.every(function(n){ return /\.json$/i.test(n); });
+  const jsonOnly = sources.length > 0 && sources.every(function(n){ return /\.(json|csv|tsv|tab|txt)$/i.test(n); });
   document.getElementById("iconJson").hidden = !jsonOnly;
   document.getElementById("iconFolder").hidden = jsonOnly;
-  document.getElementById("loadedCount").textContent = nf(items.length) + " of " + nf(MAX_IMAGES) + " images";
-  document.getElementById("sourcePicker").hidden = own > 0;
-  document.getElementById("addMore").hidden = own === 0;
+  document.getElementById("loadedCount").textContent = Meta.tiles() ? nf(items.length) + " rows" : nf(items.length) + " of " + nf(MAX_IMAGES) + " images";
+  document.getElementById("sourcePicker").hidden = own > 0 && !Meta.tiles();
+  document.getElementById("addMore").hidden = own === 0 || Meta.tiles();
   if (items.length) emptyEl.textContent = "Press Run to arrange them.";
+  Meta.ui();
 }
+
+
+/* ── metadata ────────────────────────────────────────────────────────────
+ * The Metadata arrangement: each image goes to the place that two columns
+ * give it. Reads any table, recognises dates, numbers, lengths of time,
+ * categories, tags and text, and matches the rows to the images.
+ * An image's metadata is in it.meta, whatever file it came from.          */
+let copies = [], metaOn = false;   // copies: the same image in more than one group
+let shownList = [];
+function shown(){
+  if (!copies.length) return items;
+  if (shownList.length !== items.length + copies.length || shownList[0] !== items[0]) shownList = items.concat(copies);
+  return shownList;
+}
+
+const Meta = (function(){
+// Reads a table and works out what each column holds: date, number, length of time, category, text or link.
+const MONTHS = [['jan'],['feb','fev'],['mar','mär','mrz'],['apr','abr','avr'],['may','mai','mag','mei'],['jun','giu','juin'],['jul','lug','juil'],['aug','ago','aou'],['sep','set'],['oct','out','okt','ott'],['nov'],['dec','dez','dic']];
+const EMPTY = /^(|-|–|—|na|n\/a|nan|null|none|undefined|unknown)$/i;
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+function parseTable(text) {
+  text = text.replace(/^\ufeff/, '');
+  const first = text.split(/\r\n|\r|\n/, 1)[0];
+  const sep = ['\t', ';', ',', '|'].map(s => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+  const rows = []; let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"') { if (text[i + 1] === '"') { cell += c; i++; } else quoted = false; } else cell += c; }
+    else if (c === '"' && cell === '') quoted = true;
+    else if (c === sep) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  const names = (rows.shift() || []).map((n, i) => n.trim() || 'Column ' + (i + 1));
+  return { names, rows: rows.filter(r => r.some(v => v.trim() !== '')) };
+}
+
+const stamp = (y, m, d, h = 0, i = 0, s = 0) => {
+  if (y < 100) y += y < 70 ? 2000 : 1900;
+  if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1000 || y > 2200) return null;
+  const t = Date.UTC(y, m - 1, d, h, i, s);
+  return new Date(t).getUTCDate() === d ? t / 1000 : null;
+};
+function clock(s) {
+  const m = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([ap])?\.?m?/i);
+  if (!m) return [0, 0, 0];
+  let h = +m[1]; if (m[4]) h = h % 12 + (/p/i.test(m[4]) ? 12 : 0);
+  return [h, +m[2], +(m[3] || 0)];
+}
+// Returns seconds since 1970, or null. monthFirst only matters for 03/04/2026.
+function readDate(s, monthFirst) {
+  let m;
+  if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})(?:[-\/.](\d{1,2}))?(?=$|[T\s,])/))) return stamp(+m[1], +m[2], +(m[3] || 1), ...clock(s.slice(m[0].length)));
+  if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?=$|[T\s,])/))) return stamp(+m[3], +(monthFirst ? m[1] : m[2]), +(monthFirst ? m[2] : m[1]), ...clock(s.slice(m[0].length)));
+  if ((m = s.match(/^((?:19|20)\d{2})(\d{2})(\d{2})$/))) return stamp(+m[1], +m[2], +m[3]);
+  if (s.length > 48) return null;
+  const p = plain(s), words = p.match(/[a-z]+/g) || [];
+  let mo = 0;
+  for (const w of words) { if (w.length < 3) continue; const i = MONTHS.findIndex(l => l.some(k => w.startsWith(plain(k)))); if (i >= 0) { mo = w.startsWith('juil') ? 7 : i + 1; break; } }
+  if (!mo || words.length > 7) return null;
+  const t = clock(p), rest = p.replace(/\d{1,2}:\d{2}(:\d{2})?/, ' ').replace(/[+-]\d{4}\b/, ' ');
+  const y = rest.match(/\b(1\d{3}|2[01]\d{2})\b/); if (!y) return null;
+  const d = rest.replace(y[0], ' ').match(/\b(\d{1,2})(?:st|nd|rd|th|º|o)?\b/);
+  return stamp(+y[1], mo, d ? +d[1] : 1, ...t);
+}
+function readLength(s) {
+  let m;
+  if ((m = s.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i)) && s.length > 2) return (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0);
+  if ((m = s.match(/^(?:(\d+):)?(\d{1,3}):(\d{2})$/))) return (+m[1] || 0) * 3600 + +m[2] * 60 + +m[3];
+  return null;
+}
+const TIMES = { k: 1e3, mil: 1e3, tsd: 1e3, m: 1e6, mi: 1e6, mio: 1e6, mn: 1e6, b: 1e9, bn: 1e9, bi: 1e9 };
+function readNumber(s, comma) {
+  let t = s.replace(/[\s\u00a0\u202f']/g, '').replace(/^[€$£¥]|R\$|[€$£¥%]$/g, '');
+  const m = t.match(/^([+-]?[\d.,]*\d(?:e[+-]?\d+)?)([a-z]{1,3})?$/i); if (!m) return null;
+  let k = 1; if (m[2]) { k = TIMES[m[2].toLowerCase()]; if (!k) return null; }
+  t = comma ? m[1].replace(/\./g, '').replace(',', '.') : m[1].replace(/,/g, '');
+  const v = Number(t); return Number.isFinite(v) ? v * k : null;
+}
+// Does this column write 1.234,5 rather than 1,234.5?
+function commaDecimals(v) {
+  let yes = 0, no = 0;
+  for (const s of v) {
+    const n = (s.match(/[\d.,]+/) || [''])[0], a = n.lastIndexOf(','), b = n.lastIndexOf('.'), short = /[a-z]/i.test(s);
+    if (a >= 0 && b >= 0) a > b ? yes++ : no++;
+    else if (b >= 0) /^\d{1,3}(\.\d{3})+$/.test(n) && !short ? (n.split('.').length > 2 ? yes += 5 : yes += .5) : no += 3;
+    else if (a >= 0) /^\d{1,3}(,\d{3})+$/.test(n) && !short ? no++ : yes += 3;
+  }
+  return yes > no;
+}
+
+function readColumn(name, raw, as) {
+  const cells = raw.map(v => (v ?? '').trim()), full = cells.filter(v => !EMPTY.test(v)), n = full.length;
+  const col = { name, n, distinct: new Set(full).size, as: 'empty', values: cells.map(() => null), missed: 0, note: '' };
+  if (!n) return col;
+  const some = n > 400 ? full.filter((_, i) => i % Math.ceil(n / 400) === 0) : full;
+  const share = f => some.filter(v => f(v) !== null).length / some.length;
+  // 03/04/2026: look for a part above 12 anywhere in the column.
+  const pairs = full.map(v => v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})(?=$|[T\s,])/)).filter(Boolean);
+  const a = pairs.some(p => +p[1] > 12), b = pairs.some(p => +p[2] > 12);
+  let monthFirst = b && !a; col.unsure = pairs.length > 0 && a === b;
+  if (as === 'date-day') monthFirst = false; if (as === 'date-month') monthFirst = true;
+  const comma = commaDecimals(some), digits = some.every(v => /^\d+$/.test(v));
+  const unix = v => { const x = +v; return v.length === 13 && x > 6e11 && x < 3e12 ? x / 1000 : v.length === 10 && x > 6e8 && x < 3e9 ? x : null; };
+  const isUnix = digits && share(unix) === 1;
+  const date = v => isUnix ? unix(v) : readDate(v, monthFirst), number = v => readNumber(v, comma);
+  const idName = /(^|[_\s])ids?$|Id$|ID$/.test(name);
+  let type = as && as.startsWith('date') ? 'date' : as;
+  if (!type) {
+    if (share(v => /^(https?:|data:|www\.)/i.test(v) ? 1 : null) > .9) type = 'link';
+    else if (share(readLength) > .9) type = 'length';
+    else if (share(date) > .9) type = 'date';
+    else if (share(number) > .9) type = idName ? (col.distinct <= 40 ? 'cat' : 'text') : 'number';
+    else type = col.distinct <= 40 || col.distinct <= n * .06 ? 'cat' : 'text';
+    if (type === 'number' && /(durationsec|seconds|length_s|duration_s)/i.test(name)) type = 'length';
+  }
+  col.as = type;
+  const f = { date, number, length: v => readLength(v) ?? number(v) }[type] || (v => v);
+  col.values = cells.map(v => { if (EMPTY.test(v)) return null; const x = f(v); if (x === null) col.missed++; return x; });
+  const good = col.values.filter(v => v !== null);
+  if (type === 'number' || type === 'length') {
+    const s = [...good].sort((p, q) => p - q), mid = s[s.length >> 1] || 0, max = s[s.length - 1];
+    col.log = s[0] >= 0 && max > 60 && max > 15 * Math.max(1, mid);
+    col.whole = good.every(Number.isInteger);
+    col.year = s[0] >= 1400 && max <= 2200 && (/^year/i.test(name) || col.whole) && (/year|ano|año|annee|année|jahr/i.test(name) || max - s[0] < 300);
+  }
+  if (type === 'date') col.time = good.length > 1 && Math.max(...good.slice(0, 5000)) - Math.min(...good.slice(0, 5000)) < 3 * 86400;
+  col.first = full[0]; col.firstRead = good[0];
+  return col;
+}
+// Finds which row of a table belongs to each image file.
+const stem = s => s.replace(/[?#].*$/, '').replace(/^.*[\/\\]/, '').replace(/\.(jpe?g|png|gif|webp|bmp|avif|tiff?|jfif)$/i, '');
+const safe = s => { try { return decodeURIComponent(s); } catch { return s; } };
+
+// The ways one cell can name a file. A link gives its last part, and its last two joined: vi/ID/hq2.jpg -> ID_hq2.
+function namesIn(v) {
+  v = v.trim(); if (!v || v.startsWith('data:')) return [];
+  const out = [stem(safe(v))];
+  if (/^(https?:|www\.)/i.test(v)) { const p = safe(v.replace(/[?#].*$/, '')).split('/').filter(Boolean); if (p.length > 3) out.push(p[p.length - 2] + '_' + stem(p[p.length - 1])); const id = v.match(/[?&]v=([\w-]{6,})/); if (id) out.unshift(id[1]); }
+  return out.filter(Boolean);
+}
+function matchBy(files, cells, least = 4) {
+  const at = new Map(), low = new Map(), sizes = new Map(), rows = files.map(() => -1);
+  const put = (m, key, i) => m.set(key, m.has(key) && m.get(key) !== i ? -2 : i);       // -2: more than one row
+  cells.forEach((v, i) => { for (const n of namesIn(v)) { put(at, n, i); put(low, n.toLowerCase(), i); } });
+  for (const [n, i] of at) if (i >= 0 && n.length >= least) sizes.set(n.length, 1);
+  const lens = [...sizes.keys()].sort((a, b) => b - a), few = lens.length <= 14 ? lens : [];
+  let whole = 0, inside = 0;
+  files.forEach((f, k) => {
+    const s = stem(f); let i = at.get(s) ?? low.get(s.toLowerCase()); if (i >= 0) { rows[k] = i; whole++; return; } if (i === -2) return;
+    // The cell can be one part of the file name: an ID in ID_maxresdefault.jpg.
+    for (const L of few) for (let p = 0; p + L <= s.length; p++) {
+      const piece = s.slice(p, p + L), j = at.get(piece); if (!(j >= 0)) continue;
+      if (/^\d+$/.test(piece) && (/\d/.test(s[p - 1] || '') || /\d/.test(s[p + L] || ''))) continue;
+      const edge = c => c === undefined || !/[A-Za-z0-9]/.test(c); if (!edge(s[p - 1]) || !edge(s[p + L])) continue;
+      rows[k] = j; inside++; return;
+    }
+  });
+  return { rows, found: whole + inside, whole, inside };
+}
+// With equal results, prefer ImgNetMaker's own column, then names and IDs over links.
+const tidy = m => /^inm_filename$/i.test(m.name) ? 3 : /file.?name|^file$/i.test(m.name) ? 2 : /url|link|thumb/i.test(m.name) ? 0 : 1;
+// Tries every column and keeps the one that names the most files.
+function matchTable(files, table) {
+  const run = least => table.names.map((name, c) => ({ name, c, ...matchBy(files, table.rows.map(r => r[c] || ''), least) }));
+  let all = run(4);
+  // img_1.jpg and row 1: short numbers count only when they name nearly every file.
+  if (!all.some(m => m.found)) all = run(1).map(m => m.found >= files.length * .8 ? m : { ...m, found: 0 });
+  const best = [...all].sort((a, b) => b.found - a.found || tidy(b) - tidy(a) || b.whole - a.whole)[0];
+  return { best: best && best.found ? best : null, options: all.filter(m => m.found).sort((a, b) => b.found - a.found).map(m => ({ name: m.name, found: m.found })) };
+}
+const $ = i => document.getElementById(i);
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const num = n => n.toLocaleString('en-GB', { maximumFractionDigits: 4 });
+const short = n => { const a = Math.abs(n); return a >= 1e9 ? +(n / 1e9).toFixed(1) + 'B' : a >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : a >= 1e4 ? +(n / 1e3).toFixed(1) + 'K' : num(+n.toFixed(3)); };
+const long = s => s < 60 ? Math.round(s) + ' s' : s < 3600 ? +(s / 60).toFixed(s < 600 ? 1 : 0) + ' min' : +(s / 3600).toFixed(1) + ' h';
+const two = n => String(n).padStart(2, '0');
+const day = (t, full) => { const d = new Date(t * 1000); return (full ? d.getUTCDate() + ' ' : '') + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + (full && t % 86400 ? ' ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) : ''); };
+const show = (c, v) => v === null || v === undefined ? 'no value' : c.as === 'date' ? day(v, 1) : c.as === 'length' ? long(v) : c.as === 'number' ? (c.year ? String(v) : num(v)) : String(v);
+const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif';
+const font = (s, b) => ctx.font = `${b || 400} ${s}px ${FONT}`;
+
+let table = null, by = null, options = [];      // a CSV without images, and the column that names the files
+let cols = [], stale = true, asRead = {};       // columns as understood; asRead: what the person changed
+const pick = { x: undefined, y: undefined }, mode = { x: 'value', y: 'value' }, words = {};
+let world = null, ax = null, book = new Map(), key = null;
+const M = { l: 110, r: 30, t: 86, b: 78 };
+const area = () => ({ x: M.l, y: M.t, w: Math.max(60, W - M.l - M.r), h: Math.max(60, H - M.t - M.b) });
+const col = n => cols.find(c => c.name === n);
+const usable = c => !['empty', 'link'].includes(c.as) && c.distinct > 1;
+const has = () => items.some(it => it.meta);
+const tiles = () => items.length > 0 && items.every(it => it.tile);
+
+/* Tags and words */
+const STOP = new Set('the and for with from your this that you are our was have has not all video videos youtube http https www com amp para com uma que dos das por não und der die les des del los las 2023 2024 2025 2026 2027'.split(' '));
+const sepOf = v => v.includes('|') ? '|' : v.includes(';') ? ';' : ',';
+const parts = v => v.split(sepOf(v)).map(t => t.trim()).filter(Boolean);
+// A column of tags holds several short entries in one cell, and the same ones come back in other rows.
+function isList(c) {
+  if (c.list !== undefined) return c.list;
+  const full = c.values.filter(Boolean), all = full.map(parts), flat = all.flat(), seen = new Map();
+  all.forEach(p => new Set(p.map(plain)).forEach(t => seen.set(t, (seen.get(t) || 0) + 1)));
+  const again = flat.filter(t => seen.get(plain(t)) > 1).length / (flat.length || 1), small = flat.filter(t => t.length <= 40 && t.split(/\s+/).length <= 6).length / (flat.length || 1);
+  return c.list = all.filter(p => p.length > 1).length > full.length * .5 && small > .9 && again > .25;
+}
+// Whole words only, so "war" does not find "award". Scripts written without spaces are searched as they are.
+const finder = w => {
+  const p = plain(w);
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(p)) return v => v.includes(p);
+  const x = new RegExp('(?<![\\p{L}\\p{N}])' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u');
+  return v => x.test(v);
+};
+function common(c) {
+  const n = new Map(), list = isList(c);
+  for (const v of c.values) if (v) for (const w of new Set(list ? parts(v).map(plain) : plain(v).match(/[\p{L}\d]{4,}/gu) || [])) if (list || !STOP.has(w)) n.set(w, (n.get(w) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, list ? 8 : 6).map(w => w[0]).join(', ');
+}
+const wanted = c => [...new Set((words[c.name] ??= common(c)).split(',').map(w => w.trim()).filter(Boolean))];
+
+/* From files to columns */
+function cut(t) {   // leaves out columns that hold the images themselves
+  const drop = t.names.map((_, i) => t.rows.slice(0, 40).some(r => /^data:image\//i.test(r[i] || '')));
+  return drop.includes(true) ? { ...t, names: t.names.filter((_, i) => !drop[i]), rows: t.rows.map(r => r.filter((_, i) => !drop[i])) } : t;
+}
+const asObject = (t, r) => { const o = {}; t.names.forEach((n, i) => { o[n] = r[i] ?? ''; }); return o; };
+// A record from a JSON file: simple values stay, lists become tags, nested fields get dotted names.
+function flat(r, before = '', out = {}, deep = 0) {
+  for (const [k, v] of Object.entries(r)) {
+    const name = before ? before + '.' + k : k;
+    if (v === null || v === undefined || (typeof v === 'string' && /^data:image\//i.test(v))) continue;
+    if (Array.isArray(v)) out[name] = v.map(x => x && typeof x === 'object' ? JSON.stringify(x) : String(x)).join(';');
+    else if (typeof v === 'object') { if (deep < 3) flat(v, name, out, deep + 1); } else out[name] = String(v);
+  }
+  return out;
+}
+function link() {
+  const rows = by ? by.rows : [];
+  items.forEach((it, i) => { const r = table && rows[i] >= 0 ? table.rows[rows[i]] : null; it.row = r ? rows[i] : -1; it.meta = r ? { ...it.own, ...asObject(table, r) } : it.own || null; });
+  stale = true;
+}
+function match() {
+  if (!table || !items.length || items.some(it => it.tile)) return;
+  const m = matchTable(items.map(it => it.name), table); by = m.best; options = m.options;
+}
+const fits = t => items.length ? (matchTable(items.map(it => it.name), t).best || { found: 0 }).found : 0;
+function readCol(name, as) {
+  const raw = items.map(it => it.meta && it.meta[name] !== undefined ? it.meta[name] : ''), c = readColumn(name, raw, as);
+  // "Music,Religion" is two tags, not one category, when its parts come back in other combinations.
+  if (!as && c.as === 'cat') { const set = [...new Set(c.values.filter(Boolean))]; if (set.length > 3 && isList({ values: set })) c.as = 'text'; }
+  c.slash = raw.some(v => /^\d{1,2}[-\/.]\d{1,2}[-\/.](\d{4}|\d{2})($|[T\s,])/.test(v.trim()));
+  if (c.as === 'date' && c.slash) { const v = (c.first || '').match(/^(\d{1,2})\D(\d{1,2})/); c.monthFirst = as === 'date-month' || (as !== 'date-day' && v && new Date(c.firstRead * 1000).getUTCMonth() + 1 === +v[1] && v[1] !== v[2]); }
+  return c;
+}
+function readAll() {
+  if (!stale) return; stale = false;
+  const names = new Set(); for (const it of items) if (it.meta) for (const n in it.meta) names.add(n);
+  cols = [...names].map(n => readCol(n, asRead[n]));
+  if (names.size && !tiles()) for (const [name, f] of [['folder', it => (it.name.split('/').slice(-2, -1)[0] || '')], ['shape', it => it.w > it.h * 1.08 ? 'horizontal' : it.h > it.w * 1.08 ? 'vertical' : 'square']]) {
+    if (names.has(name)) continue; const c = Object.assign(readColumn(name, items.map(f)), { ofFile: true }); if (c.distinct > 1) cols.push(c);
+  }
+  const ok = cols.filter(usable), count = c => /view|like|comment|share|play|count/i.test(c.name);
+  const known = n => n === '' || (n !== undefined && ok.some(c => c.name === n));
+  if (!known(pick.x) || !known(pick.y) || (!pick.x && !pick.y)) {
+    const d = ok.find(c => c.as === 'date'), q = ok.filter(c => ['number', 'length'].includes(c.as)).sort((a, b) => count(b) - count(a));
+    pick.x = (d || q[0] || ok[0] || {}).name || ''; pick.y = (q.find(c => c.name !== pick.x) || ok.find(c => c.as === 'cat' && c.name !== pick.x) || {}).name || ''; mode.x = mode.y = 'value';
+  }
+  book.clear(); key = null; world = null; menus();
+}
+
+/* One axis: a place from 0 to 1 for every image, and its labels */
+function bands(keys, raw, label) {
+  const N = Math.max(1, keys.length), at = new Map(keys.map((v, i) => [v, i]));
+  return { band: 1 / N, pos: raw.map(v => v === null ? null : (at.get(v) + .5) / N), ticks: keys.map((v, i) => ({ p: (i + .5) / N, t: label ? label(v) : String(v) })) };
+}
+const REST = '\u0000';
+// With tags or words an image can belong to several groups. It is shown in each one.
+function groupsOf(d) {
+  const c = col(pick[d]); if (!c || c.as !== 'text') return null;
+  const list = wanted(c), whole = isList(c), find = list.map(w => whole ? plain(w) : finder(w)); let many = 0;
+  const g = c.values.map(v => {
+    if (v === null) return [null];
+    const t = whole ? new Set(parts(v).map(plain)) : plain(v), hit = list.filter((w, i) => whole ? t.has(find[i]) : find[i](t));
+    if (hit.length > 1) many++; return hit.length ? hit : [REST];
+  });
+  const say = $('m' + d + '-many'); if (say) say.textContent = many ? `${num(many)} images have more than one. They appear in every group they belong to.` : '';
+  return g;
+}
+function axis(d, P) {
+  const c = col(pick[d]), a = { d, c, mode: mode[d], ticks: [], miss: 0, lo: 0 };
+  if (!c) return Object.assign(a, { band: 1, swarm: true, pos: P.map(() => .5) });
+  const raw = P.map(o => c.values[o.i]); a.miss = raw.filter(v => v === null).length; a.name = c.name;
+  if (c.as === 'text') {
+    const list = wanted(c), got = P.map(o => o[d + 'hit']);
+    return Object.assign(a, bands([...list, ...(got.includes(REST) ? [REST] : [])], got, v => v === REST ? 'none of these' : v), { got });
+  }
+  if (c.as === 'cat') {
+    const n = new Map(); raw.forEach(v => v !== null && n.set(v, (n.get(v) || 0) + 1));
+    let keys = [...n.keys()], rest = []; const ordered = keys.every(v => /^\d/.test(v));
+    ordered ? keys.sort((p, q) => parseFloat(p) - parseFloat(q)) : keys.sort((p, q) => n.get(q) - n.get(p));
+    if (keys.length > 13) { rest = keys.slice(9); keys = keys.slice(0, 9); }
+    const other = `other (${rest.length})`, tail = new Set(rest);
+    return Object.assign(a, bands(rest.length ? [...keys, other] : keys, raw.map(v => tail.has(v) ? other : v)));
+  }
+  a.f = c.as === 'date' ? t => day(t) : c.as === 'length' ? long : c.year ? v => String(+v.toFixed(1)) : short;
+  const all = raw.filter(v => v !== null).sort((p, q) => p - q), lo = all[0], hi = all[all.length - 1];
+  if (a.mode === 'order') {
+    const idx = raw.map((v, i) => i).filter(i => raw[i] !== null).sort((p, q) => raw[p] - raw[q]);
+    a.pos = raw.map(() => null); idx.forEach((i, n) => a.pos[i] = idx.length > 1 ? n / (idx.length - 1) : .5);
+    a.at = p => all[Math.max(0, Math.min(all.length - 1, Math.round(p * (all.length - 1))))];
+    return a;
+  }
+  const g = c.log ? v => Math.log10(v + 1) : v => v, g0 = g(lo), g1 = g(hi) - g0 || 1;
+  a.of = v => (g(v) - g0) / g1; a.inv = p => c.log ? 10 ** (p * g1 + g0) - 1 : p * g1 + g0;
+  a.pos = raw.map(v => v === null ? null : a.of(v)); a.lo = lo; a.hi = hi;
+  return a;
+}
+function ticks(a, p0, p1, room) {
+  if (a.band) return a.ticks;
+  const n = Math.max(2, Math.floor(room)), out = [];
+  if (a.mode === 'order') {
+    let last = '';
+    for (let i = 0; i <= n; i++) { const p = p0 + (p1 - p0) * i / n; if (p < -1e-6 || p > 1 + 1e-6) continue; const v = a.at(p), t = a.f(v); let s = t; if (t === last.t && a.c.as === 'date') s = day(v - v % 86400, 1); if (s !== last.s) out.push({ p, t: s }); last = { t, s }; }
+    return out;
+  }
+  const lo = Math.max(a.lo, a.inv(Math.max(0, p0))), hi = Math.min(a.hi, a.inv(Math.min(1, p1))); let c = [];
+  if (a.c.as === 'length' && a.c.log) c = [0, 5, 10, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400, 43200, 86400];
+  else if (a.c.log) { for (const m of (hi / Math.max(1, lo) < 60 ? [1, 2, 5] : [1])) for (let e = 0; e < 12; e++) c.push(m * 10 ** e); if (lo < 1) c.push(0); c.sort((x, y) => x - y); }
+  else if (a.c.as === 'date') {
+    const y0 = new Date(lo * 1000).getUTCFullYear(), y1 = new Date(hi * 1000).getUTCFullYear(), days = (hi - lo) / 86400;
+    if (days > 1400) for (let y = y0; y <= y1 + 1; y++) c.push(Date.UTC(y, 0, 1) / 1000);
+    else if (days > 60) for (let y = y0; y <= y1; y++) for (let m = 0; m < 12; m++) c.push(Date.UTC(y, m, 1) / 1000);
+    else { a.daily = true; for (let t = Math.ceil(lo / 86400) * 86400; t <= hi; t += 86400) c.push(t); const s = Math.ceil(c.length / (n + 1)); return c.filter((v, i) => i % s === 0).map(v => ({ p: a.of(v), t: day(v, 1) })); }
+  } else {
+    const want = (hi - lo) / n, e = 10 ** Math.floor(Math.log10(want || 1)); let st = [1, 2, 5, 10].map(m => m * e).find(s => s >= want) || 1; if (a.c.whole && st < 1) st = 1;
+    for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) c.push(+v.toFixed(6));
+  }
+  c = c.filter(v => v >= lo - 1e-6 && v <= hi + 1e-6); const skip = Math.ceil(c.length / (n + 1));
+  return c.filter((v, i) => i % skip === 0).map(v => ({ p: a.of(v), t: a.f(v) }));
+}
+
+/* Arranging */
+const resize = (P, s) => { for (const o of P) { const f = s / Math.max(o.it.w, o.it.h); o.w = o.it.w * f; o.h = o.it.h * f; } };
+// Bee swarm: each image keeps its place along the axis and moves aside until it is free.
+function swarm(groups, along) {
+  let left = 0;
+  for (const g of groups) {
+    const placed = [], half = g.room / 2, A = along === 'w' ? 'mainX' : 'mainY';
+    for (const o of g.l) {
+      const a = along === 'w' ? o.w : o.h, b = along === 'w' ? o.h : o.w, main = o[A];
+      const near = placed.filter(q => Math.abs(q.main - main) < (q.a + a) / 2 * .98), lim = Math.max(0, half - b / 2);
+      const free = v => near.every(q => Math.abs(q.off - v) >= (q.b + b) / 2 * .98);
+      let off = null;
+      if (free(0)) off = 0; else {
+        const tries = []; for (const q of near) for (const s of [-1, 1]) { const v = q.off + s * (q.b + b) / 2; if (Math.abs(v) <= lim) tries.push(v); }
+        tries.sort((p, q) => Math.abs(p) - Math.abs(q)); off = tries.find(free) ?? null;
+      }
+      if (off === null) { left++; off = (((o.i * 7919) % 1000) / 500 - 1) * lim; }
+      o.off = off; placed.push({ main, a, b, off });
+    }
+  }
+  return left;
+}
+function arrange() {
+  readAll();
+  const gx = groupsOf('x'), gy = groupsOf('y'), P = [];
+  items.forEach((it, i) => { for (const x of gx ? gx[i] : [0]) for (const y of gy ? gy[i] : [0]) P.push({ it, i, xhit: x, yhit: y }); });
+  ax = { x: axis('x', P), y: axis('y', P) }; ax.mx = ax.x.miss ? .1 : 0; ax.my = ax.y.miss ? .12 : 0;
+  font(13);
+  M.l = ax.y.swarm ? 40 : Math.min(W < 600 ? 92 : 170, Math.max(102, ...ax.y.ticks.map(t => ctx.measureText(t.t).width + 48)));
+  if (!world || ![...book.values()].some(b => b.notes.length || b.moves.length) && !notes.length) world = { w: area().w, h: area().h };
+  const X = ax.x, Y = ax.y, mx = ax.mx, my = ax.my, A = world, put = (p, m) => p === null ? m * .38 : m + (1 - m) * p;
+  const base = Math.max(15, Math.min(46, Math.sqrt(A.w * A.h / P.length) * 1.15));
+  P.forEach((o, i) => { o.u = put(X.pos[i], mx); o.v = put(Y.pos[i], my); o.mx = X.pos[i] === null; o.my = Y.pos[i] === null; o.off = 0; });
+  const cells = new Map(), beeX = new Map(), beeY = new Map(), bx = X.band ? X.band * (1 - mx) : 0, by = Y.band ? Y.band * (1 - my) : 0;
+  const add = (m, k, room, o) => { if (!m.has(k)) m.set(k, { room, l: [] }); m.get(k).l.push(o); };
+  for (const o of P) {
+    const inX = bx || o.mx, inY = by || o.my, wx = (o.mx ? mx * .76 : bx) * A.w, wy = (o.my ? my * .76 : by) * A.h;
+    o.mainX = o.u * A.w; o.mainY = o.v * A.h;
+    if (inX && inY) { const k = o.u.toFixed(4) + '|' + o.v.toFixed(4); if (!cells.has(k)) cells.set(k, { w: wx * .9, h: wy * .9, l: [] }); cells.get(k).l.push(o); }
+    else if (inY) add(beeX, o.v.toFixed(4), wy * .94, o); else if (inX) add(beeY, o.u.toFixed(4), wx * .94, o);
+  }
+  let tile = base; resize(P, base);
+  if (beeX.size || beeY.size) for (const s of [Math.min(46, base * 1.25), base, base * .82, base * .68, base * .56]) {
+    resize(P, tile = Math.max(11, s)); const miss = (swarm([...beeX.values()], 'w') + swarm([...beeY.values()], 'h')) / P.length; if (miss < .04 || s <= 11) break;
+  }
+  for (const g of beeX.values()) for (const o of g.l) o.v += o.off / A.h;
+  for (const g of beeY.values()) for (const o of g.l) o.u += o.off / A.w;
+  for (const c of cells.values()) {
+    const n = c.l.length; let q = Math.max(1, Math.ceil(Math.sqrt(n * c.w / c.h))); const s = Math.min(tile * 1.02, c.w / q, c.h / Math.ceil(n / q)); if (s >= tile) q = Math.min(n, Math.max(1, Math.floor(c.w / s)));
+    const R = Math.ceil(n / q), f = Math.min(1, Math.min(c.w / q, c.h / R) / tile * 1.1), step = Math.min(tile * 1.02, c.w / q), down = Math.min(tile * 1.02, c.h / R);
+    c.l.forEach((o, i) => { const row = Math.floor(i / q), here = Math.min(q, n - row * q); o.u += (i % q - (here - 1) / 2) * step / A.w; o.v += ((R - 1) / 2 - row) * down / A.h; o.w *= f; o.h *= f; });
+  }
+  $('times').textContent = P.length > items.length ? `${num(items.length)} images, shown ${num(P.length)} times. Point at one to see all its copies.` : '';
+  return { P, tile };
+}
+const nameOf = () => ['x', 'y'].map(d => { const c = col(pick[d]); return [pick[d], c && c.as, c && c.monthFirst, mode[d], c && c.as === 'text' && words[pick[d]]].join('~'); }).join('|');
+
+// Each choice of columns keeps its own annotations and moved images: they step aside and come back.
+function stash() {
+  if (key === null) return;
+  const moves = shown().filter(it => it.home).map(it => { const o = it.of || it; return { i: items.indexOf(o), n: o.twins.indexOf(it), x: it.tgt.x, y: it.tgt.y, home: it.home }; });
+  book.set(key, { notes: notes.slice(), moves }); key = null;
+}
+function noteCount() { let n = 0; book.forEach((b, k) => { if (k !== key) n += b.notes.length; }); return n; }
+
+// Pressing Run puts moved images back in their place.
+function run(fresh) {
+  if (!items.length || !has()) return false;
+  closeEditor(); readAll(); if (metaOn) stash();
+  const { P, tile } = arrange(), from = { k: view.k, x: view.x, y: view.y }, before = copies;
+  clearMoves();
+  key = nameOf(); const b = book.get(key); if (b) notes.push(...b.notes);
+  metaOn = true; clusters = false; tileSize = tile; worldWidth = world.w; worldHeight = world.h; drops = []; settled = null;
+  copies = []; shownList = []; items.forEach(it => { it.twins = null; });
+  for (const o of P) {
+    let it = o.it;
+    if (it.twins) {   // one more place for an image that is already there
+      const was = before.find(c => c.of === o.it && !c.used); if (was) was.used = true;
+      it = { of: o.it, name: o.it.name, origin: o.it.origin, url: o.it.url, thumb: o.it.thumb, w: o.it.w, h: o.it.h, animated: o.it.animated, full: o.it.full, cur: { ...(was || o.it).cur }, tgt: {} };
+      copies.push(it); o.it.twins.push(it);
+    } else it.twins = [it];
+    it.placed = true; it.dw = o.w; it.dh = o.h; it.tgt.x = o.u * world.w; it.tgt.y = (1 - o.v) * world.h;
+  }
+  if (b && !fresh) for (const m of b.moves) { const it = items[m.i] && items[m.i].twins[m.n]; if (it) { it.tgt.x = m.x; it.tgt.y = m.y; it.home = m.home; } }
+  shownList = []; stack = []; scattered = false; fitView();
+  for (const it of shown()) { it.cur.x = (it.cur.x * from.k + from.x - view.x) / view.k; it.cur.y = (it.cur.y * from.k + from.y - view.y) / view.k; }
+  legendEl.textContent = ''; redraws++;
+  return true;
+}
+function off() { if (!metaOn) return; stash(); metaOn = false; copies = []; shownList = []; stack = []; $('showAll').hidden = $('card').hidden = true; }
+const live = () => { if (metaOn) run(); };
+
+/* Drawing: strips and lines behind the images, labels in front */
+const KW = () => worldWidth * view.k, KH = () => worldHeight * view.k;
+const sx = u => view.x + u * KW(), sy = v => view.y + (1 - v) * KH();
+const U = p => sx(ax.mx + (1 - ax.mx) * p), V = p => sy(ax.my + (1 - ax.my) * p);
+const fit = (t, w) => { if (ctx.measureText(t).width <= w) return t; while (t.length > 2 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+const G = 24; let tx = [], ty = [];
+function back() {
+  const A = area();
+  const p0 = ((A.x - view.x) / KW() - ax.mx) / (1 - ax.mx), p1 = ((A.x + A.w - view.x) / KW() - ax.mx) / (1 - ax.mx);
+  const q1 = (1 - (A.y - view.y) / KH() - ax.my) / (1 - ax.my), q0 = (1 - (A.y + A.h - view.y) / KH() - ax.my) / (1 - ax.my);
+  tx = ticks(ax.x, p0, p1, A.w / 115); ty = ticks(ax.y, q0, q1, A.h / 64);
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.beginPath(); ctx.rect(A.x - G, A.y - G, A.w + 2 * G, A.h + 2 * G); ctx.clip();
+  ctx.fillStyle = '#F4F2F9';
+  if (ax.mx) ctx.fillRect(sx(-.05), A.y - G, sx(ax.mx * .8) - sx(-.05), A.h + 2 * G);
+  if (ax.my) ctx.fillRect(A.x - G, sy(ax.my * .8), A.w + 2 * G, sy(-.08) - sy(ax.my * .8));
+  ctx.strokeStyle = '#E9E7F1'; ctx.lineWidth = 1; ctx.beginPath();
+  const vl = x => { ctx.moveTo(x, A.y - G); ctx.lineTo(x, A.y + A.h + G); }, hl = y => { ctx.moveTo(A.x - G, y); ctx.lineTo(A.x + A.w + G, y); };
+  if (ax.x.swarm); else if (ax.x.band) for (let i = 0; i <= ax.x.ticks.length; i++) vl(U(i * ax.x.band)); else tx.forEach(t => vl(U(t.p)));
+  if (ax.y.swarm); else if (ax.y.band) for (let i = 0; i <= ax.y.ticks.length; i++) hl(V(i * ax.y.band)); else ty.forEach(t => hl(V(t.p)));
+  ctx.stroke();
+}   // the clip stays on for the images; front() ends it
+function front(notes) {
+  ctx.restore(); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const A = area();
+  ctx.fillStyle = '#FDFCFE'; ctx.fillRect(0, A.y + A.h + G, W, H); ctx.fillRect(0, 0, A.x - G, H);
+  font(13); ctx.fillStyle = '#4A4A6A'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const by = A.y + A.h + 30;
+  let last = -1e9; for (const t of tx) { const x = U(t.p); if (x < A.x - 26 || x > A.x + A.w + 26) continue; const s = fit(t.t, ax.x.band ? ax.x.band * (1 - ax.mx) * KW() - 12 : 200), h = ctx.measureText(s).width / 2; if (x - h < last + (ax.x.band ? 1 : 8) || x + h > W) continue; ctx.fillText(s, x, by); last = x + h; }
+  if (ax.mx && sx(ax.mx * .38) > A.x - 10) ctx.fillText('no value', sx(ax.mx * .38), by);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const t of ty) { const y = V(t.p); if (y < A.y - G || y > A.y + A.h + 20) continue; ctx.fillText(fit(t.t, A.x - 42), A.x - 32, y); }
+  if (ax.my && sy(ax.my * .38) < A.y + A.h + 20) ctx.fillText('no value', A.x - 32, sy(ax.my * .38));
+  const how = a => a.name + (a.band ? '' : a.mode === 'order' ? ', in order' : a.c.log ? ', logarithmic' : '');
+  font(14, 600); ctx.fillStyle = '#171442'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
+  if (!ax.x.swarm) ctx.fillText(how(ax.x) + ' →', A.x + A.w + 14, H - 9);
+  ctx.textAlign = 'left'; if (!ax.y.swarm) ctx.fillText('↑ ' + how(ax.y), 16, 24);
+  ctx.restore();
+  // Notes may reach over the labels, but once zoomed in they stay inside the axes.
+  const zoomed = view.k > fitK * 1.001;
+  ctx.save(); if (zoomed) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.beginPath(); ctx.rect(A.x - G, A.y - G, W, A.h + 2 * G); ctx.clip(); }
+  notes(); ctx.restore(); $('showAll').hidden = !zoomed;
+}
+// In groups the images grow with the space; along an axis more slowly, so that they separate.
+const grow = () => { const z = view.k / fitK; return z > 1 ? Math.pow(z, ax.x.band || ax.y.band ? -.05 : -.38) : 1; };
+// The other places of the image under the pointer
+function twins(g) {
+  const all = hovered && (hovered.of || hovered).twins; if (!all || all.length < 2) return;
+  for (const it of all) if (it !== hovered) {
+    const s = Math.max(1, 26 / (Math.max(it.dw, it.dh) * g * view.k)), w = it.dw * g * s, h = it.dh * g * s, e = 1.5 / view.k;
+    ctx.drawImage(pictureFor(it, w * view.k), it.cur.x - w / 2, it.cur.y - h / 2, w, h); ctx.strokeStyle = '#7B2FF7'; ctx.lineWidth = 3 / view.k; ctx.strokeRect(it.cur.x - w / 2 - e, it.cur.y - h / 2 - e, w + 2 * e, h + 2 * e);
+  }
+}
+const inside = e => { if (!metaOn) return true; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, A = area(); return x >= A.x - G && y >= A.y - G && y <= A.y + A.h + G; };
+
+/* What the image is and where it stands, next to the pointer */
+const label = () => cols.find(c => /^(video)?title$|título/i.test(c.name) && usable(c)) || cols.find(c => /title|name$|text|caption/i.test(c.name) && c.as === 'text' && !/channel|user|author/i.test(c.name));
+const valuesOf = it => { const i = items.indexOf(it.of || it); return [ax && ax.x, ax && ax.y].filter(a => a && a.c && a.c.values.length === items.length).map(a => [a.name, show(a.c, a.c.values[i])]); };
+function card() {
+  const C = $('card'); if (!metaOn || !hovered || tool === 'annotate' || dragging) { C.hidden = true; return; }
+  const it = hovered, i = items.indexOf(it.of || it), t = label(), n = (it.of || it).twins.length;
+  C.replaceChildren(el('b', String((t && t.values[i]) || it.name.split('/').pop())), ...valuesOf(it).map(([k, v]) => el('span', k + ': ' + v.slice(0, 110))), ...(n > 1 ? [el('span', `Shown in ${n} groups`)] : []), ...(it.home ? [el('span', 'Moved by hand')] : [])); C.hidden = false;
+  const x = it.cur.x * view.k + view.x, y = it.cur.y * view.k + view.y, w = C.offsetWidth, h = C.offsetHeight, side = 26 + Math.max(it.dw * view.k, 110) / 2;
+  C.style.left = Math.max(8, x + side + w > W ? x - w - side : x + side) + 'px'; C.style.top = Math.max(8, Math.min(H - h - 8, y - h / 2)) + 'px';
+}
+
+/* Panel */
+function el(tag, text, more) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return Object.assign(e, more); }
+function under(d) {
+  const c = col(pick[d]), s = $('m' + d + 's'), w = $('m' + d + 'w');
+  s.hidden = !(c && ['date', 'number', 'length'].includes(c.as)); w.hidden = !c || c.as !== 'text';
+  s.replaceChildren(...[['value', 'By value'], ['order', 'In order']].map(([m, t]) => { const b = el('button', t, { type: 'button', id: 'm' + d + '-' + m, onclick() { mode[d] = m; under(d); live(); } }); b.setAttribute('aria-pressed', mode[d] === m); return b; }));
+  if (!w.hidden) {
+    const i = el('input', undefined, { type: 'text', value: words[c.name] ??= common(c), id: 'm' + d + '-words', onchange() { words[c.name] = i.value; live(); } }); i.setAttribute('aria-label', 'Words to group by');
+    w.replaceChildren(i, el('small', isList(c) ? 'Tags to group by. Change, add or reorder them.' : 'Words to group by. Change, add or reorder them.'), el('small', '', { id: 'm' + d + '-many' }));
+  }
+}
+function menus() {
+  for (const d of ['x', 'y']) {
+    const s = $('m' + d), list = [el('option', 'Nothing (bee swarm)', { value: '' })];
+    for (const [name, kinds, tags] of [['Dates', ['date']], ['Numbers', ['number', 'length']], ['Categories', ['cat']], ['Tags', ['text'], true], ['Text', ['text'], false]]) {
+      const cs = cols.filter(c => usable(c) && kinds.includes(c.as) && (tags === undefined || isList(c) === tags)); if (!cs.length) continue;
+      const g = el('optgroup'); g.label = name; g.append(...cs.map(c => el('option', c.name, { value: c.name }))); list.push(g);
+    }
+    s.replaceChildren(...list); s.value = pick[d] ?? ''; if (s.selectedIndex < 0) s.value = pick[d] = ''; under(d);
+  }
+  const n = cols.filter(usable).length; $('metaCols').textContent = `${num(n)} of ${num(cols.length)} columns can be used.`;
+}
+for (const d of ['x', 'y']) $('m' + d).onchange = () => { pick[d] = $('m' + d).value; mode[d] = 'value'; under(d); live(); };
+$('mswap').onclick = () => { [pick.x, pick.y] = [pick.y, pick.x]; [mode.x, mode.y] = [mode.y, mode.x]; menus(); live(); };
+$('showAll').onclick = () => { fitView(); redraws++; };
+$('showcols').onclick = () => columns();
+
+function sheet(...inside) { const b = $('sheet'); b.replaceChildren(...inside); b.hidden = false; }
+const done = back => el('button', 'Done', { id: 'sheetDone', type: 'button', onclick() { $('sheet').hidden = true; if (back) back.focus(); } });
+function columns() {
+  readAll(); const t = el('table'), head = el('tr'); ['Column', 'First value in the file', 'Read as', 'Understood as'].forEach(h => head.append(el('th', h))); t.append(head);
+  cols.forEach((c, i) => {
+    if (c.ofFile) return;
+    const r = el('tr'), s = el('select'), now = c.as === 'date' && c.slash ? (c.monthFirst ? 'date-month' : 'date-day') : c.as;
+    const opts = c.slash ? [['date-day', 'Date, day first'], ['date-month', 'Date, month first']] : [['date', 'Date']];
+    for (const [v, l] of [...opts, ['number', 'Number'], ['length', 'Length of time'], ['cat', 'Category'], ['text', 'Text'], ['link', 'Link (not used)']]) s.append(el('option', l, { value: v }));
+    s.value = now; s.setAttribute('aria-label', 'Read ' + c.name + ' as');
+    s.onchange = () => { asRead[c.name] = s.value; cols[i] = readCol(c.name, s.value); for (const d of ['x', 'y']) if (pick[d] === c.name && !usable(cols[i])) pick[d] = ''; menus(); live(); const y = $('sheet').scrollTop; columns(); $('sheet').scrollTop = y; };
+    const cell = el('td'); if (c.as === 'empty') cell.textContent = 'Empty'; else cell.append(s);
+    const last = el('td', c.as === 'empty' ? 'no values' : c.as === 'link' ? 'not used for positions' : c.distinct < 2 ? 'the same for all, not used' : ['cat', 'text'].includes(c.as) ? num(c.distinct) + ' different values' + (c.as === 'text' && isList(c) ? ', as tags' : '') : show(c, c.firstRead ?? null));
+    if (c.unsure) last.append(' ', el('span', 'Day or month first? Please check.', { className: 'ask' }));
+    if (c.missed) last.append(' ', el('span', num(c.missed) + ' not understood', { className: 'ask' }));
+    r.append(el('td', c.name), el('td', (c.first || '').slice(0, 60)), cell, last); t.append(r);
+  });
+  sheet(el('h1', 'How your columns were read'), el('p', 'Change any that is wrong. The images move as soon as you do.'), done($('showcols')), t); $('sheetDone').focus();
+}
+function matching() {
+  const n = items.length, lost = items.filter(it => !it.meta), used = new Set(items.map(it => it.row)), out = [el('h1', table ? 'How images and metadata were matched' : 'How to connect images and metadata'), done()];
+  if (table) {
+    const sum = el('div', undefined, { className: 'sum' }), spare = table.rows.filter((_, i) => !used.has(i)).length;
+    for (const [v, t] of [[n - lost.length, 'images with metadata'], [lost.length, 'images without metadata'], [spare, 'rows without an image']]) { const d = el('div', t); d.prepend(el('strong', num(v))); sum.append(d); }
+    out.push(sum);
+    if (by) {
+      const sel = el('select', undefined, { className: 'pick', id: 'matchBy' }); for (const o of options) sel.append(el('option', `${o.name} (${num(o.found)} images)`, { value: o.name })); sel.value = by.name;
+      sel.onchange = () => { const c = table.names.indexOf(sel.value); by = { name: sel.value, ...matchBy(items.map(it => it.name), table.rows.map(r => r[c] || '')) }; link(); ui(); live(); matching(); };
+      out.push(el('label', 'Column that names the files', { htmlFor: 'matchBy' }), sel);
+      const t = el('table'), h = el('tr'), c = table.names.indexOf(by.name); ['Image file', by.name, 'Row'].forEach(x => h.append(el('th', x))); t.append(h);
+      for (const it of [...lost.slice(0, 5), ...items.filter(it => it.row >= 0).slice(0, 8)]) { const r = el('tr'), row = it.row >= 0 && table.rows[it.row]; r.append(el('td', it.name.split('/').pop()), el('td', row ? row[c].slice(0, 70) : ''), el('td')); r.lastChild.append(row ? num(it.row + 1) : el('span', 'No row found', { className: 'ask' })); t.append(r); }
+      out.push(t);
+    }
+  }
+  if (lost.length) {
+    const q = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v, text = 'filename,date,category,number\n' + lost.map(it => q(it.name.split('/').pop()) + ',,,').join('\n');
+    const b = el('button', `Download a starter table (${num(lost.length)} images)`, { type: 'button', onclick() { download(URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' })), 'image-metadata.csv'); } }); b.style.marginTop = '6px';
+    out.push(el('h2', 'Images with no metadata'), el('p', 'The Lab needs one thing: a column with something from the file name, such as the file name itself, an ID or the image link. If there is none, start from this table. It lists your file names, and you fill in the rest.'), b);
+  }
+  sheet(...out); $('sheetDone').focus();
+}
+// The box under the collection: is there metadata, and does it fit?
+function ui() {
+  const b = $('metaState'), n = items.length, got = items.filter(it => it.meta).length, meta = got > 0; b.hidden = !n || !items.some(it => it.origin === 'own'); b.className = 'meta-state';
+  const say = (head, text, link) => b.replaceChildren(el('b', head), document.createTextNode(text), ...(link ? [el('br'), el('button', link, { type: 'button', className: 'linklike', id: 'showMatch', onclick: matching })] : []));
+  if (tiles()) { b.classList.add('warn'); say(`${num(n)} rows of metadata, no images yet`, 'Add the image folder. If you only have image links, ImgNetMaker downloads the images first.'); }
+  else if (table && !by) { b.classList.add('warn'); say('No image matches a row', 'No column in the CSV names these files.', 'How to connect metadata'); }
+  else if (table) { if (got < n) b.classList.add('warn'); say(`${num(got)} of ${num(n)} images have metadata`, `File names found in the column ${by.name}.`, 'Check the matching'); }
+  else if (meta) { if (got < n) b.classList.add('warn'); say(`${num(got)} of ${num(n)} images have metadata`, 'It came in the same file as the images.'); }
+  else if (n) say('Images only', 'Add a CSV to use Metadata.', 'How to connect metadata');
+  $('addCsv').hidden = !n || $('loadedCard').hidden; $('addCsv').textContent = meta && !tiles() ? 'Change CSV' : 'Add a CSV'; $('addCsv').hidden = $('addCsv').hidden || tiles();
+  for (const m of ['similarity', 'content', 'hue']) if (tiles()) { const x = document.querySelector(`button[data-mode="${m}"]`); x.disabled = true; x.title = 'Needs the images.'; } else if (m === 'hue') { const x = document.querySelector('button[data-mode="hue"]'); x.disabled = false; x.title = ''; }
+  panel();
+}
+function panel() {
+  const on = mode_() === 'metadata', ok = has(); if (on && ok) readAll();
+  $('axes').hidden = !(on && ok); $('aboutMeta').hidden = !on; $('aboutOther').hidden = on; $('needMeta').hidden = !(on && items.length && !ok);
+  $('needMeta').textContent = publicView === 'collections' ? 'This collection has no metadata yet. Choose another arrangement.' : 'This arrangement needs metadata. Add a CSV above.';
+  $('addCsv').classList.toggle('call', on && items.length > 0 && !ok); $('run').disabled = on && items.length > 0 && !ok;
+}
+const mode_ = () => window.labMode ? window.labMode() : '';
+
+return {
+  parseTable, cut, flat, asObject, has, tiles, fits, run, off, back, front, grow, twins, inside, card, valuesOf, ui, panel, noteCount, columns, matching,
+  axes: () => ['x', 'y'].map(d => col(pick[d])).filter(Boolean), values: (c, it) => { const v = c.values[items.indexOf(it.of || it)]; return v === null ? '' : c.as === 'date' ? new Date(v * 1000).toISOString().replace(/T00:00:00\.000Z$/, '').replace('.000Z', 'Z') : String(v); },
+  setTable(t) { table = cut(t); by = null; options = []; match(); link(); return by ? by.found : 0; },
+  changed() { if (table && !tiles()) match(); link(); },
+  area, get rows() { return table ? table.rows.length : 0; },
+  reset() { table = by = null; options = []; cols = []; stale = true; asRead = {}; book.clear(); key = null; world = null; ax = null; pick.x = pick.y = undefined; for (const k in words) delete words[k]; $('sheet').hidden = true; }
+};
+})();
 
 
 /* ── features: 12×12 RGB grid + 24-bin hue histogram ─────────────────── */
@@ -1378,6 +2143,14 @@ async function layoutOrNull(job, vectors, label){
 
 async function buildLayout(which){
   if (!items.length) return;
+  if (which === "metadata"){
+    stopLayout();
+    if (!Meta.run(true)) return;
+    say(""); emptyEl.classList.add("hide");
+    document.getElementById("canvasTools").hidden = false;
+    document.getElementById("stepShare").classList.remove("off");
+    return;
+  }
   const limit = which === "content" ? MAX_CONTENT : which === "similarity" ? MAX_SIMILARITY : MAX_IMAGES;
   if (items.length > limit){
     say((which === "content" ? "Content" : "Similarity") + " supports up to " + nf(limit) +
@@ -1432,6 +2205,7 @@ async function buildLayout(which){
 
 
 function applyLayout(layout){
+  Meta.off();
   // Rows (Hue) come with sizes; clusters are a plain list of positions.
   const rows = !Array.isArray(layout), pts = rows ? layout.points : layout;
   clusters = !rows;
@@ -1468,6 +2242,13 @@ function applyLayout(layout){
 
 function fitView(){
   const pad = 34;
+  if (metaOn){   // the axes keep their margins
+    const A = Meta.area();
+    view.k = fitK = Math.max(0.02, Math.min(A.w/worldWidth, A.h/worldHeight));
+    view.x = A.x + (A.w-worldWidth*view.k)/2; view.y = A.y + (A.h-worldHeight*view.k)/2;
+    placeEditor();
+    return;
+  }
   const k = Math.max(0.02, Math.min(
     Math.max(1, W-pad*2)/Math.max(1, worldWidth),
     Math.max(1, H-pad*2)/Math.max(1, worldHeight)
@@ -1486,19 +2267,21 @@ let clusters = false, fitK = 1, hovered = null, stack = [];
 // Clusters keep their computed positions, overlaps included. Zooming in opens
 // them up: up to 20x, distances grow faster than the thumbnails do.
 function growth(){
+  if (metaOn) return Meta.grow();
   return clusters && view.k > fitK ? Math.pow(Math.min(20, view.k/fitK), -0.35) : 1;
 }
 
 // The closest zoom shows one image as large as the canvas.
 function maxZoom(){
   const side = Math.min(W, H)*1.1, open = clusters ? Math.pow(20, -0.35) : 1;
-  return Math.max(fitK*20, side/(tileSize*open));
+  return Math.max(fitK*(metaOn ? 40 : 20), side/(tileSize*open));
 }
 
 // Zoomed in, the original image replaces the small copy. A few are kept ready.
 const sharp = new Map();
 function pictureFor(it, shownWidth){
   if (!it.full || it.animated || shownWidth*dpr < it.thumb.width*1.1) return it.thumb;
+  it = it.of || it;
   let entry = sharp.get(it);
   if (entry){ sharp.delete(it); sharp.set(it, entry); return entry.ready ? entry.img : it.thumb; }
   entry = { img:new Image(), ready:false };
@@ -1516,7 +2299,7 @@ function fullUrl(it){
 
 // Drawing order, back to front. An image that is moved comes to the front.
 function drawingOrder(){
-  if (stack.length !== items.length || (items.length && stack.indexOf(items[0]) < 0)) stack = items.slice();
+  if (stack.length !== shown().length || (items.length && stack.indexOf(items[0]) < 0)) stack = shown().slice();
   return stack;
 }
 
@@ -1594,7 +2377,7 @@ function frame(){
     arrived = [];
   }
   let moving = false;
-  for (const it of items){
+  for (const it of shown()){
     const dx = it.tgt.x - it.cur.x, dy = it.tgt.y - it.cur.y;
     if (it.animated) moving = true;
     if (dx === 0 && dy === 0) continue;
@@ -1602,11 +2385,12 @@ function frame(){
     if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05){ it.cur.x = it.tgt.x; it.cur.y = it.tgt.y; }
     else { it.cur.x += dx*0.14; it.cur.y += dy*0.14; }
   }
-  const nowView = [view.k, view.x, view.y, W, H, dpr, tileSize, items.length, hovered ? items.indexOf(hovered) : -1, redraws].join();
+  const nowView = [view.k, view.x, view.y, W, H, dpr, tileSize, items.length, hovered ? shown().indexOf(hovered) : -1, redraws].join();
   if (!moving && nowView === lastView){ again && requestAnimationFrame(frame); return; }
   lastView = nowView;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = "#FDFCFE"; ctx.fillRect(0, 0, W, H);
+  if (metaOn) Meta.back();
   ctx.setTransform(dpr*view.k, 0, 0, dpr*view.k, dpr*view.x, dpr*view.y);
   const x0 = -view.x/view.k, x1 = (W-view.x)/view.k;
   const y0 = -view.y/view.k, y1 = (H-view.y)/view.k;
@@ -1618,6 +2402,7 @@ function frame(){
         it.cur.y + h/2 < y0 || it.cur.y - h/2 > y1) continue;
     ctx.drawImage(pictureFor(it, w*view.k), it.cur.x - w/2, it.cur.y - h/2, w, h);
   }
+  if (metaOn) Meta.twins(g);
   // The image under the pointer is shown whole, above its neighbours.
   if (hovered && hovered.placed){
     const shown = Math.max(hovered.dw, hovered.dh)*g*view.k;
@@ -1630,7 +2415,8 @@ function frame(){
     ctx.restore();
     ctx.drawImage(pictureFor(hovered, w*view.k), hovered.cur.x - w/2, hovered.cur.y - h/2, w, h);
   }
-  drawNotes();
+  if (metaOn) Meta.front(drawNotes); else drawNotes();
+  Meta.card();
   again && requestAnimationFrame(frame);
 }
 
@@ -1683,7 +2469,7 @@ cv.addEventListener("pointerdown", function(e){
 cv.addEventListener("pointermove", function(e){
   if (tool === "annotate"){ continueNote(e); return; }
   if (!dragging){
-    hovered = running() || e.pointerType === "touch" ? null : imageAt(toWorld(e));
+    hovered = running() || e.pointerType === "touch" || !Meta.inside(e) ? null : imageAt(toWorld(e));
     cv.classList.toggle("over", !!hovered);
     return;
   }
@@ -1716,6 +2502,7 @@ function release(e){
 cv.addEventListener("pointerup", release);
 cv.addEventListener("pointercancel", release);
 cv.addEventListener("pointerleave", function(){ hovered = null; });
+stage.addEventListener("pointerleave", function(){ hovered = null; });
 
 
 // Undo takes back one step at a time: a moved image or an annotation.
@@ -1995,19 +2782,21 @@ function notesAround(x, y){
 }
 function mayDropNotes(what){
   closeEditor();
-  return !notes.length || confirm(what + " removes your " + (notes.length === 1 ? "annotation" : nf(notes.length) + " annotations") +
+  const n = notes.length + (what === "A new arrangement" ? 0 : Meta.noteCount());
+  return !n || confirm(what + " removes your " + (n === 1 ? "annotation" : nf(n) + " annotations") +
     ". To keep a copy, press Cancel and use Save view first.");
 }
 
 
 function inspect(e){
-  const it = imageAt(toWorld(e));
+  const it = Meta.inside(e) ? imageAt(toWorld(e)) : null;
   if (!it) return;
   const d = document.getElementById("detail");
-  d.querySelector("img").src = it.full ? fullUrl(it) : it.url;
+  d.querySelector("img").src = it.tile ? it.thumb.toDataURL() : it.full ? fullUrl(it.of || it) : it.url;
   d.querySelector(".meta").textContent =
     it.name + " · " + (it.origin === "own" ? "your image" : "collection") +
-    " · " + (items.indexOf(it)+1) + " of " + items.length;
+    " · " + (items.indexOf(it.of || it)+1) + " of " + items.length +
+    (metaOn ? "\n" + Meta.valuesOf(it).map(function(v){ return v[0] + ": " + v[1].slice(0, 400); }).join("\n") : "");
   d.classList.add("show");
 }
 document.getElementById("detail").addEventListener("click", function(e){
@@ -2021,7 +2810,9 @@ function setMode(next){
   document.querySelectorAll("aside button[data-mode]").forEach(function(b){
     b.classList.toggle("on", b.dataset.mode === mode);
   });
+  Meta.panel();
 }
+window.labMode = function(){ return mode; };
 document.querySelectorAll("aside button[data-mode]").forEach(function(b){
   b.addEventListener("click", function(){ setMode(b.dataset.mode); });
 });
@@ -2029,7 +2820,7 @@ setMode(mode);
 
 
 document.getElementById("run").addEventListener("click", function(){
-  if (!mayDropNotes("A new arrangement")) return;
+  if (!metaOn && !mayDropNotes("A new arrangement")) return;   // metadata keeps its own
   layoutCache = {};
   buildLayout(mode);
 });
@@ -2037,6 +2828,7 @@ document.getElementById("run").addEventListener("click", function(){
 
 function clearCanvas(){
   stopLayout();
+  Meta.off(); Meta.reset();
   items.forEach(function(it){ URL.revokeObjectURL(it.url); if (it.fullUrl) URL.revokeObjectURL(it.fullUrl); });
   sharp.clear();
   items.length = 0; drops = []; arrived = []; settled = null; scattered = false; sources.length = 0; layoutCache = {}; legendEl.textContent = "";
@@ -2047,8 +2839,9 @@ function clearCanvas(){
   afterItemsChanged();
   document.getElementById("stepShare").classList.add("off");
   document.getElementById("canvasTools").hidden = true;
+  if (mode === "metadata") setMode("similarity");
   clearMoves();
-  emptyEl.textContent = "Drop a folder or a JSON file anywhere, then press Run.";
+  emptyEl.textContent = "Drop a folder, a JSON file or a CSV anywhere, then press Run.";
   emptyEl.classList.remove("hide");
   say("");
   loadState.textContent = "Up to " + nf(MAX_IMAGES) + " images on one canvas.";
@@ -2064,6 +2857,12 @@ const pickFolder = document.getElementById("pickFolder");
 const pickJson = document.getElementById("pickJson"), dropOverlay = document.getElementById("dropOverlay");
 document.getElementById("chooseJson").addEventListener("click", function(){ pickJson.click(); });
 pickJson.addEventListener("change", async function(e){
+  await addAny(e.target.files);
+  e.target.value = "";
+});
+const pickCsv = document.getElementById("pickCsv");
+["chooseCsv", "addCsv"].forEach(function(id){ document.getElementById(id).addEventListener("click", function(){ pickCsv.click(); }); });
+pickCsv.addEventListener("change", async function(e){
   await addAny(e.target.files);
   e.target.value = "";
 });
@@ -2102,20 +2901,24 @@ window.addEventListener("drop", async function(e){
 document.getElementById("expPng").addEventListener("click", function(){
   closeEditor(); hovered = null; redraws++; lastView = "";
   frame.once = true; frame();
-  try { download(cv.toDataURL("image/png"), "cil-" + mode + ".png"); }
+  try { download(cv.toDataURL("image/png"), "cil-" + (metaOn ? "metadata" : mode) + ".png"); }
   catch (err) { say("Could not export this view."); }
 });
 document.getElementById("expCsv").addEventListener("click", function(){
   if (!items.length) return;
   closeEditor();
-  const rows = ["id,x,y,origin,file,moved,annotation"];
-  items.forEach(function(it, i){
-    rows.push((i+1) + "," + (it.tgt.x/worldWidth).toFixed(5) + "," +
-      (it.tgt.y/worldHeight).toFixed(5)
-      + "," + it.origin + ',"' + it.name.replace(/"/g, '""') + '",' + (it.home ? "yes" : "no") + ',"' + notesAround(it.tgt.x, it.tgt.y).replace(/"/g, '""') + '"');
+  const quote = function(v){ return '"' + String(v).replace(/"/g, '""') + '"'; };
+  const axes = metaOn ? Meta.axes() : [];
+  const rows = ["id,x,y,origin,file,moved,annotation" + axes.map(function(c){ return "," + quote(c.name); }).join("")];
+  // An image shown in several groups has one row for each place, with the same id.
+  shown().forEach(function(it){
+    rows.push((items.indexOf(it.of || it)+1) + "," + (it.tgt.x/worldWidth).toFixed(5) + "," +
+      (it.tgt.y/worldHeight).toFixed(5) + "," + it.origin + "," + quote(it.name) + "," + (it.home ? "yes" : "no") + "," +
+      quote(notesAround(it.tgt.x, it.tgt.y)) + axes.map(function(c){ return "," + quote(Meta.values(c, it)); }).join(""));
   });
-  download("data:text/csv;charset=utf-8," + encodeURIComponent(rows.join("\n")),
-           "cil-layout-" + mode + ".csv");
+  const url = URL.createObjectURL(new Blob([rows.join("\n")], { type:"text/csv;charset=utf-8" }));
+  download(url, "cil-layout-" + (metaOn ? "metadata" : mode) + ".csv");
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
 });
 
 
@@ -2291,7 +3094,7 @@ async function selectAndLoad(c){
   renderPicker();
   renderDonate();
   say('Loading "' + collectionTitle(c) + '"…');
-  prepareLanding(c.count);
+  Meta.off(); prepareLanding(c.count);
   const report = [];
   let loaded = 0, seen = 0;
   const LOAD_CONCURRENCY = 24; // fetch several thumbnails in parallel instead of one at a time
@@ -2312,7 +3115,7 @@ async function selectAndLoad(c){
         const results = await Promise.all(batch.map(async (im) => {
           seen++;
           try {
-            const item = await itemFromDataUrl({ name: c.id + "/" + im.name, data: im.data }, "collection");
+            const item = await itemFromDataUrl({ name: c.id + "/" + im.name, data: im.data, meta: im.metadata ? Meta.flat(im.metadata) : null }, "collection");
             return { ok: true, item };
           } catch (err){
             return { ok: false, name: im.name };

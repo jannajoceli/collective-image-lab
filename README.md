@@ -4,9 +4,17 @@
 
 *First, 2,979 Christmas thumbnails from YouTube, opened from one JSON file and arranged by similarity. Then a shared collection from **Collections**: arranged, zoomed into and annotated (loading sped up). See also the [version 1.0.0 demo](https://github.com/user-attachments/assets/0eb84e1a-dcc1-441d-99d1-5bdc64c4a5a7).*
 
-Collective Image Lab arranges **up to 3,000 images** in your browser: by colour and layout, by what is pictured, or by hue. Load your own images or open a shared collection, zoom into the clusters, and annotate what you find. It was made for the Digital Methods Labs at King's College London, as a hands-on way into what "similarity" means to different methods.
+Collective Image Lab arranges **up to 3,000 images** in your browser: by colour and layout, by what is pictured, by hue, or by their metadata. Load your own images or open a shared collection, zoom in, and annotate what you find. It was made for the Digital Methods Labs at King's College London, as a hands-on way into what "similarity" means to different methods.
 
 Everything runs in your browser; the page uploads nothing.
+
+## Visualising metadata
+
+![Collective Image Lab: 795 YouTube thumbnails positioned by date and views, then grouped by video category and tags, annotated, and arranged as a bee swarm by views](media/collective-image-lab-metadata.gif)
+
+*795 Christmas thumbnails from YouTube with their metadata. First by date and views; then by video category and tags, where an image with several tags appears in each group; last, a bee swarm by views.*
+
+**Metadata** gives each image a place on X and Y from the columns of your own data: dates, numbers, categories, tags, or words in a text. See [how it works](#metadata).
 
 Made with ♡ & ✨ by Janna Joceli Omena
 Background image: Paweł Czerwiński, Unsplash.
@@ -15,11 +23,20 @@ Background image: Paweł Czerwiński, Unsplash.
 
 If you use Collective Image Lab in your research or teaching, please cite the version used:
 
-> Omena, J. J. (2026). *Collective Image Lab* (Version 1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24206570
+> Omena, J. J. (2026). *Collective Image Lab* (Version 2.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24206570
 
 This DOI covers all versions and opens the latest one. Each version also has its own DOI, listed on that page (version 1.0.0: https://doi.org/10.5281/zenodo.24206571).
 
 GitHub's **Cite this repository** button (from `CITATION.cff`) gives the reference in other formats.
+
+## What's new in 2.0.0
+
+- **Metadata arrangement:** choose a column for X and one for Y, and every image moves to its place. Leave one side empty for a bee swarm.
+- **Columns are recognised** as dates, numbers, lengths of time, categories, tags or text, in many formats. **Check how the columns were read** shows the result and lets you change it.
+- **Images and metadata together:** open a JSON file or an enhanced CSV from [ImgNetMaker](https://jannajoceli.github.io/imgnetmaker/), or add a CSV to a folder of images. The Lab finds the column that names the files.
+- **Images with several tags** appear in every group they belong to. Point at one to see all its copies.
+- **Move images** and **Annotate** work here too. Each choice of columns keeps its own annotations.
+- **Save layout** adds the two chosen columns.
 
 ## What's new in 1.1.0
 
@@ -61,16 +78,19 @@ The recommended supported capacity is **3,000 images per collection/canvas**:
   take a few minutes for large collections.
   The first use in a session also needs a network connection, to download the
   small pretrained model that reads each image's content.
+- **Metadata:** up to 3,000 images. Images with several tags are shown more than once and count once.
 - **Lab uploads:** a folder, a JSON file with the images as data URLs (opens faster),
-  or single images, up to 3,000 in all.
+  a CSV, or single images, up to 3,000 in all.
 
 The JSON file can be made with [ImgNetMaker](https://jannajoceli.github.io/imgnetmaker/)
 from a folder or a CSV of image links. Any list of records in which one field
 holds an image as a data URL also works, for example:
 
 ```json
-{"images": [{"name": "a.jpg", "data": "data:image/jpeg;base64,..."}]}
+{"images": [{"name": "a.jpg", "data": "data:image/jpeg;base64,...", "metadata": {"date": "2026-12-24", "tags": "tree,snow"}}]}
 ```
+
+`metadata` is optional.
 
 JPEG, PNG, WebP and GIF files are accepted. GIF animations remain animated for
 viewing; Hue and Similarity are calculated from a representative static frame.
@@ -145,7 +165,33 @@ This can make colour patterns, repetitions, transitions and contrasts within a c
 
 **Supported capacity:** Hue can arrange up to **3,000 images**.
 
-### Reading the three arrangements
+### Metadata
+
+**Metadata** does not look at the images at all. It places each one by what your data says about it, so patterns in the collection can be read against dates, platforms, authors or topics.
+
+**Bringing the metadata in**
+
+- **Already together:** a JSON file or an enhanced CSV from ImgNetMaker holds the images and their data. The JSON file has sharper images.
+- **A folder and a CSV:** the Lab looks for the column that names the files: a file name, an ID that is part of the file name, or a link that ends in it. **Check the matching** shows which images found a row, and lets you choose another column. A folder that contains its own CSV is matched at once.
+
+**Choosing the positions**
+
+| Column | What happens |
+| ------ | ------------ |
+| Date, number, length of time | A scale. **By value** keeps real distances; **In order** gives each image the same space. Very uneven numbers, such as views, use a logarithmic scale. |
+| Category | One group for each category. Beyond 13, the nine largest are shown and the rest are joined as "other". |
+| Tags | One group for each tag you list, starting with the most common. An image with several tags appears in each group. |
+| Text | One group for each word you list. Only whole words count. |
+| Nothing | A bee swarm: images gather along the other axis. |
+
+Inside a group, and across a bee swarm, images are only spread out so that they can be seen: that distance has no meaning. Images with no value stay in a strip of their own. Images that no longer fit side by side overlap; use **Move images** to look underneath, and press **Run** to put them back.
+
+**In short:**
+`image + its row of data → two columns → X and Y`
+
+**Supported capacity:** up to **3,000 images**.
+
+### Reading the four arrangements
 
 The arrangements should be understood as different ways of *making a collection observable*:
 
@@ -154,6 +200,7 @@ The arrangements should be understood as different ways of *making a collection 
 | **Similarity** | Relationships between colour/pixel-based representations | Neighbourhoods, clusters, colour-driven visual affinities, outliers  | 3,000      |
 | **Content**    | Relationships between MobileNet content embeddings        | Neighbourhoods based on subject and composition, independent of colour | 3,000      |
 | **Hue**        | Colour hue                                                | Colour patterns, gradients, repetition and contrast                  | 3,000      |
+| **Metadata**   | Two columns of your data                                  | Change over time, uneven attention, groups by category, tag or word   | 3,000      |
 
 
 ### References

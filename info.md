@@ -14,4 +14,5 @@ and its position is not reused.
 ## Reading the views
 Similarity arranges by colour and composition. Content arranges by what
 is pictured, as read by a small pretrained model. Hue arranges by average
-hue. The same images, read three ways.
+hue. Metadata places images by columns of data, where a collection has them.
+The same images, read in different ways.

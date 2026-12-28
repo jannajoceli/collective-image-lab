@@ -34,7 +34,8 @@ GitHub's **Cite this repository** button (from `CITATION.cff`) gives the referen
 - **Clearer groups in Similarity and Content.** With the earlier settings, a varied collection of a few hundred images filled an even disc. The new settings are described under [Similarity](#similarity--t-sne). Arrangements made with version 2.0.0 or earlier are not directly comparable with new ones.
 - **Repeated images** are compared once, and the canvas shows how many images are unique.
 - **The Lab stays on Similarity** when a file brings metadata. Choose Metadata when you want it.
-- **More than 3,000 images:** choose the first 3,000 or a random 3,000.
+- **More than 3,000 images:** choose the first 3,000 or a random 3,000, for your own images and for published collections.
+- **New collections:** "What is Christmas? I YouTube 2026", with 700 video thumbnails, and a second version with 3,819 images, where a video appears once for every search result it came up in.
 
 ## What's new in 2.0.0
 

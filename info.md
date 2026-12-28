@@ -11,6 +11,11 @@ exercise whether or not they contribute images here. To have an image
 removed, contact the module convenor; it is withdrawn at the next rebuild
 and its position is not reused.
 
+Collections gathered from platforms, such as "What is Christmas? I YouTube
+2026", were collected for research and teaching. They are not donated and not
+under CC BY 4.0: the images belong to their creators. The Lab says so when one
+is opened. To have an image removed, contact the module convenor.
+
 ## Reading the views
 Similarity arranges by colour and composition. Content arranges by what
 is pictured, as read by a small pretrained model. Hue arranges by average

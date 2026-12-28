@@ -709,21 +709,23 @@ function showLoadReport(entries, title){
 }
 
 
+const LOCKED_NOTE = "Locked collections can still be loaded and arranged. Locking only closes them to new images.";
+
 /* ── more images than the canvas holds: the first ones, or a random sample ── */
 let choosing = false;
 const samples = [];   // what was chosen, shown under the collection
 
 // Resolves to the positions to use, in their original order, or to null if cancelled.
-async function chooseImages(total, room, byName, what){
+async function chooseImages(total, room, byName, what, shared){
   const all = Array.from({ length:total }, function(_, i){ return i; });
   if (total <= room) return all;
   const box = document.getElementById("sample"), n = nf(room), first = document.getElementById("sampleFirst"), random = document.getElementById("sampleRandom");
-  document.getElementById("sampleTitle").textContent = "Your collection has " + nf(total) + " " + what;
+  document.getElementById("sampleTitle").textContent = (shared ? "This" : "Your") + " collection has " + nf(total) + " " + what;
   document.getElementById("sampleText").textContent = room === MAX_IMAGES
     ? "The canvas holds up to " + n + ". Which ones do you want to use?"
     : "The canvas has room for " + n + " more. Which ones do you want to use?";
   first.querySelector("b").textContent = "First " + n;
-  first.querySelector("span").textContent = byName ? "In the order of the file names."
+  first.querySelector("span").textContent = byName ? "In the order of the file names." : shared ? "In the order of the collection."
     : "In the order of your file. If it is sorted by views, for example, you only see the images at the top.";
   random.querySelector("b").textContent = "Random " + n;
   random.querySelector("span").textContent = "A sample from the whole collection. The same collection always gives the same sample.";
@@ -2947,7 +2949,7 @@ function clearCanvas(){
   Meta.off(); Meta.reset();
   items.forEach(function(it){ URL.revokeObjectURL(it.url); if (it.fullUrl) URL.revokeObjectURL(it.fullUrl); });
   sharp.clear();
-  items.length = 0; drops = []; arrived = []; settled = null; scattered = false; sources.length = 0; samples.length = 0; layoutCache = {}; legendEl.textContent = "";
+  items.length = 0; drops = []; arrived = []; settled = null; scattered = false; sources.length = 0; samples.length = 0; delete document.getElementById("collNote").dataset.rights; document.getElementById("collNote").textContent = LOCKED_NOTE; layoutCache = {}; legendEl.textContent = "";
   loadedIds.clear();
   selectedId = null;
   renderPicker();
@@ -3103,10 +3105,9 @@ async function loadIndex(){
     // Tolerate the older key name.
     if (!indexData.collections && indexData.sessions) indexData.collections = indexData.sessions;
     meta.textContent = (indexData.title || indexData.project) + " · " +
-      indexData.total + " images across " + collList().length + " collections";
+      nf(indexData.total) + " images across " + collList().length + " collections";
     renderPicker();
-    note.textContent = "Locked collections can still be loaded and arranged. " +
-      "Locking only closes them to new images.";
+    note.textContent = LOCKED_NOTE;
   } catch (err) {
     meta.textContent = "Could not load that collection.";
   }
@@ -3137,7 +3138,7 @@ function renderPicker(){
   const triggerTag = document.getElementById("collTriggerTag");
   if (current){
     triggerName.textContent = collectionTitle(current);
-    triggerMeta.textContent = current.count + " images · " + fmtSize(current.size_mb) +
+    triggerMeta.textContent = nf(current.count) + " images · " + (current.unique ? nf(current.unique) + " unique · " : "") + fmtSize(current.size_mb) +
       (loadedIds.has(current.id) ? " · on canvas" : "");
     triggerTag.className = current.locked ? "tag lock" : "";
     triggerTag.textContent = current.locked ? "locked" : "";
@@ -3165,7 +3166,7 @@ function renderPicker(){
     el.innerHTML = '<div class="t"><b></b><span></span></div>';
     el.querySelector("b").textContent = collectionTitle(c);
     el.querySelector("span").textContent =
-      c.count + " images · " + fmtSize(c.size_mb) +
+      nf(c.count) + " images · " + (c.unique ? nf(c.unique) + " unique · " : "") + fmtSize(c.size_mb) +
       (loadedIds.has(c.id) ? " · on canvas" : "");
     if (c.locked){
       const t = document.createElement("span");
@@ -3206,13 +3207,20 @@ document.addEventListener("keydown", function(e){
 
 
 async function selectAndLoad(c){
+  if (choosing) return;
+  // A collection larger than the canvas: ask first, before anything is downloaded.
+  const room = canvasRoom();
+  if (!room){ say("Canvas limit reached: " + nf(MAX_IMAGES) + " images. Clear the canvas to open this collection."); return; }
+  const picked = await chooseImages(c.count, room, false, "images", true);
+  if (!picked) return;
+  const wanted = picked.length < c.count ? new Set(picked) : null;
   selectedId = c.id;
   renderPicker();
   renderDonate();
   say('Loading "' + collectionTitle(c) + '"…');
-  Meta.off(); prepareLanding(c.count);
+  Meta.off(); prepareLanding(picked.length);
   const report = [];
-  let loaded = 0, seen = 0;
+  let loaded = 0, seen = 0, position = 0;
   const LOAD_CONCURRENCY = 24; // fetch several thumbnails in parallel instead of one at a time
   try {
     const files = Array.isArray(c.files) && c.files.length ? c.files : [c.file];
@@ -3220,14 +3228,22 @@ async function selectAndLoad(c){
       const res = await fetch(BASE + filename + "?v=" + encodeURIComponent(c.updated),
         { cache: c.locked ? "force-cache" : "default" });
       const bundle = await res.json();
-      const images = bundle.images || [];
+      let images = bundle.images || [];
+      // Repeated images are stored once: "repeat" lists [position in images, name].
+      if (bundle.repeat){
+        const source = bundle.from ? (await (await fetch(BASE + bundle.from, { cache:"force-cache" })).json()).images : images;
+        images = bundle.repeat.map(function(p){ return Object.assign({}, source[p[0]], { name:p[1] }); });
+      }
+      const start = position;
+      position += images.length;
+      if (wanted) images = images.filter(function(_, i){ return wanted.has(start + i); });
       for (let i = 0; i < images.length; i += LOAD_CONCURRENCY){
         if (items.length >= MAX_IMAGES){
           report.push("Collection stopped at the " + nf(MAX_IMAGES) + "-image canvas limit.");
           break outer;
         }
         const batch = images.slice(i, i + LOAD_CONCURRENCY);
-        say("Loading collection… " + nf(Math.min(seen + batch.length, c.count)) + " of " + nf(c.count));
+        say("Loading collection… " + nf(Math.min(seen + batch.length, picked.length)) + " of " + nf(picked.length));
         const results = await Promise.all(batch.map(async (im) => {
           seen++;
           try {
@@ -3255,8 +3271,9 @@ async function selectAndLoad(c){
       (report.length ? " · " + report.length + " warning" + (report.length === 1 ? "" : "s") : "");
     showLoadReport(report);
     renderPicker();
-    if (c.rights === "collected") document.getElementById("collNote").textContent =
-      "These images were collected for research and teaching. They are not under CC BY 4.0.";
+    const note = document.getElementById("collNote");
+    if (c.rights === "collected") note.dataset.rights = "These images were collected for research and teaching. They are not under CC BY 4.0.";
+    if (samples.length || note.dataset.rights) note.textContent = [samples.length ? samples.join(" · ") + "." : "", note.dataset.rights].filter(Boolean).join(" ");
     afterItemsChanged();
     if (loaded) sayRun();
   } catch (err) {

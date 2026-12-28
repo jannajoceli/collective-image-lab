@@ -364,6 +364,15 @@ canvas.moving.over{cursor:move}
 .sum{display:flex;gap:28px;flex-wrap:wrap;margin:16px 0 4px}
 .sum div{font-size:12.5px;color:var(--ink2)}
 .sum strong{display:block;font-size:25px;line-height:1.2;color:var(--ink)}
+#sample{border:0;border-radius:14px;padding:24px;width:min(460px,calc(100vw - 32px));color:var(--ink);box-shadow:0 20px 60px rgba(23,20,66,.28)}
+#sample::backdrop{background:rgba(23,20,66,.34)}
+#sample h2{font-size:18px;line-height:1.3;margin:0 0 4px}
+#sample p{margin:0 0 16px;color:var(--ink2)}
+#sample .pickone{display:block;width:100%;text-align:left;padding:13px 15px;margin-bottom:9px;border:1px solid var(--line2);border-radius:10px;background:#fff}
+#sample .pickone:hover,#sample .pickone:focus-visible{border-color:var(--violet);background:#F6F1FF}
+#sample .pickone b{display:block;font-size:14.5px}
+#sample .pickone span{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--ink2)}
+#sampleNote{margin:8px 0 0;color:var(--ink);font-size:12px;font-weight:600}
 #detail .meta{white-space:pre-line;text-align:center;max-width:80vw;overflow-wrap:anywhere}
 .go:disabled{opacity:1}
 #labSource .row{align-items:center}
@@ -447,6 +456,7 @@ canvas.moving.over{cursor:move}
       <h2><span class="num">1</span> Your collection</h2>
       <div id="loadedCard" hidden>
         <div class="loaded-card"><span id="iconFolder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2.5h10V19H3z"/></svg></span><span id="iconJson" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M10.5 11.5c-1 0-1 .6-1 1.300s0 1.200-.8 1.200c.8 0 .8.6.8 1.300s0 1.300 1 1.300M13.500 11.500c1 0 1 .6 1 1.300s0 1.200.8 1.200c-.8 0-.8.6-.8 1.300s0 1.300-1 1.300"/></svg></span><div class="t"><b id="loadedName"></b><span id="loadedCount"></span></div></div>
+        <p id="sampleNote" hidden></p>
       </div>
       <div id="sourcePicker">
         <div class="zone" id="zone"><b>Drop your collection here</b><span class="lead">Images alone or with their metadata</span>
@@ -574,6 +584,13 @@ canvas.moving.over{cursor:move}
   <div id="legend"></div>
   <div id="card" hidden></div>
   <div id="sheet" hidden></div>
+  <dialog id="sample" aria-labelledby="sampleTitle">
+    <h2 id="sampleTitle"></h2>
+    <p id="sampleText"></p>
+    <button class="pickone" id="sampleFirst" type="button"><b></b><span></span></button>
+    <button class="pickone" id="sampleRandom" type="button"><b></b><span></span></button>
+    <button class="linklike" id="sampleCancel" type="button">Cancel</button>
+  </dialog>
 </main>
 
 
@@ -676,7 +693,7 @@ function rememberPath(file, path){
 }
 
 
-function showLoadReport(entries){
+function showLoadReport(entries, title){
   const box = document.getElementById("loadReport");
   const list = document.getElementById("loadReportList");
   const summary = document.getElementById("loadReportSummary");
@@ -688,7 +705,67 @@ function showLoadReport(entries){
   });
   box.hidden = entries.length === 0;
   box.open = entries.length > 0;
-  summary.textContent = entries.length + " skipped file" + (entries.length === 1 ? "" : "s");
+  summary.textContent = title || entries.length + " skipped file" + (entries.length === 1 ? "" : "s");
+}
+
+
+/* ── more images than the canvas holds: the first ones, or a random sample ── */
+let choosing = false;
+const samples = [];   // what was chosen, shown under the collection
+
+// Resolves to the positions to use, in their original order, or to null if cancelled.
+async function chooseImages(total, room, byName, what){
+  const all = Array.from({ length:total }, function(_, i){ return i; });
+  if (total <= room) return all;
+  const box = document.getElementById("sample"), n = nf(room), first = document.getElementById("sampleFirst"), random = document.getElementById("sampleRandom");
+  document.getElementById("sampleTitle").textContent = "Your collection has " + nf(total) + " " + what;
+  document.getElementById("sampleText").textContent = room === MAX_IMAGES
+    ? "The canvas holds up to " + n + ". Which ones do you want to use?"
+    : "The canvas has room for " + n + " more. Which ones do you want to use?";
+  first.querySelector("b").textContent = "First " + n;
+  first.querySelector("span").textContent = byName ? "In the order of the file names."
+    : "In the order of your file. If it is sorted by views, for example, you only see the images at the top.";
+  random.querySelector("b").textContent = "Random " + n;
+  random.querySelector("span").textContent = "A sample from the whole collection. The same collection always gives the same sample.";
+  choosing = true;
+  const how = await new Promise(function(resolve){
+    let answer = null;
+    first.onclick = function(){ answer = "first"; box.close(); };
+    random.onclick = function(){ answer = "random"; box.close(); };
+    document.getElementById("sampleCancel").onclick = function(){ box.close(); };
+    box.onclose = function(){ resolve(answer); };   // Escape closes it too
+    box.showModal();
+  });
+  choosing = false;
+  if (!how) return null;
+  samples.push((how === "first" ? "First " : "Random ") + n + " of " + nf(total) + " " + what);
+  return how === "first" ? all.slice(0, room) : randomSample(all, room, total);
+}
+
+// Every image has the same chance. The seed is fixed, so that a study can be repeated.
+function randomSample(all, count, seed){
+  let a = (seed*2654435761) >>> 0;
+  const next = function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0)/4294967296;
+  };
+  const pool = all.slice();
+  for (let i = 0; i < count; i++){
+    const j = i + Math.floor(next()*(pool.length - i)), keep = pool[i];
+    pool[i] = pool[j]; pool[j] = keep;
+  }
+  return pool.slice(0, count).sort(function(x, y){ return x - y; });
+}
+
+function canvasRoom(){
+  return Math.max(0, MAX_IMAGES - (items.some(function(it){ return it.tile; }) ? 0 : items.length));
+}
+
+function loadCancelled(){
+  loadState.textContent = items.length ? "" : "Up to " + nf(MAX_IMAGES) + " images on one canvas.";
+  showLoadReport([]);
 }
 
 
@@ -744,19 +821,19 @@ async function addFiles(list){
   const selected = Array.from(list);
   const report = selected.filter(function(f){ return !isImage(f); })
     .map(function(f){ return fileLabel(f) + " — unsupported file type"; });
-  const room = Math.max(0, MAX_IMAGES - items.length);
+  const room = canvasRoom();
   const accepted = selected.filter(isImage)
     .sort((a,b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
-  const files = accepted.slice(0, room);
-  accepted.slice(room).forEach(function(f){
-    report.push(fileLabel(f) + " — exceeds the " + nf(MAX_IMAGES) + "-image canvas limit");
-  });
-  if (!files.length){
+  if (!accepted.length || !room){
     loadState.textContent = room ? "No readable images in that selection." :
       "Canvas limit reached: " + nf(MAX_IMAGES) + " images.";
     showLoadReport(report);
-    return;
+    return accepted.length > 0;
   }
+  const chosen = await chooseImages(accepted.length, room, true, "images");
+  if (!chosen){ loadCancelled(); return false; }
+  const files = chosen.map(function(i){ return accepted[i]; });
+  dropTiles();
   startReading(files.length);
   const reader = makeFolderReader();
   const made = await inParallel(files, reader.size*2, async function(f){
@@ -769,6 +846,7 @@ async function addFiles(list){
   });
   reader.close();
   finishReading(made, report, collectionLabel(files));
+  return true;
 }
 
 
@@ -785,7 +863,7 @@ function startReading(total){
   loadState.textContent = "Opening " + nf(total) + " images…";
 }
 
-function finishReading(made, report, label){
+function finishReading(made, report, label, title){
   const added = made.filter(Boolean);
   const room = Math.max(0, MAX_IMAGES - items.length);
   for (const it of added.slice(0, room)) items.push(it);
@@ -795,7 +873,7 @@ function finishReading(made, report, label){
   loadState.textContent = added.length ? "" : "No readable images in that selection.";
   if (added.length && report.length)
     loadState.textContent = nf(added.length) + " added · " + nf(report.length) + " skipped";
-  showLoadReport(report);
+  showLoadReport(report, title);
   const first = !Meta.has();
   afterItemsChanged();
   if (first && Meta.has()) setMode("metadata");
@@ -961,12 +1039,12 @@ async function itemFromDataUrl(record, origin){
 
 // Images win over JSON files, and tables join the images they belong to.
 async function addAny(list){
-  if (reading) return;
+  if (reading || choosing) return;
   const files = Array.from(list), images = files.filter(isImage);
   const isTable = function(f){ return /\.(csv|tsv|tab)$/i.test(f.name) || (/\.txt$/i.test(f.name) && files.length === 1); };
   const tables = files.filter(isTable).slice(0, 5);
   const json = files.filter(function(f){ return /\.json$/i.test(f.name) || f.type === "application/json"; });
-  if (images.length){ dropTiles(); await addFiles(files.filter(function(f){ return !isTable(f); })); }
+  if (images.length){ if (!await addFiles(files.filter(function(f){ return !isTable(f); }))) return; }
   else if (json.length) for (const f of json) await addJson(f);
   else if (!tables.length){ await addFiles(files); return; }
   await addTables(tables, images.length > 0);
@@ -996,26 +1074,26 @@ async function addJson(file){
 }
 
 async function addRecords(records, without, label){
-  const report = [];
-  dropTiles();
-  const room = Math.max(0, MAX_IMAGES - items.length);
+  const report = [], room = canvasRoom();
   if (!room){
     loadState.textContent = "Canvas limit reached: " + nf(MAX_IMAGES) + " images.";
     showLoadReport([]);
     return;
   }
-  const use = records.slice(0, room);
-  if (without) report.push(nf(without) + " rows without an image");
-  if (records.length > room) report.push(nf(records.length - room) + " images beyond the limit of " + nf(MAX_IMAGES));
+  const chosen = await chooseImages(records.length, room, false, "images");
+  if (!chosen){ loadCancelled(); return; }
+  const use = chosen.map(function(i){ return records[i]; });
+  dropTiles();
+  if (without) report.push(nf(without) + (without === 1 ? " row" : " rows") + " without an image");
   startReading(use.length);
   const made = await inParallel(use, 24, async function(record){
     try { return land(await itemFromDataUrl(record)); }
     catch (err){ report.push(record.name + " — could not be decoded"); return null; }
   });
-  finishReading(made, report, label);
+  finishReading(made, report, label, "Not loaded");
   const added = made.filter(Boolean).length, bad = use.length - added;
-  if (added && report.length) loadState.textContent = [nf(added) + " added", without && nf(without) + " rows without an image",
-    bad && nf(bad) + " could not be read", records.length > room && nf(records.length - room) + " beyond the limit"].filter(Boolean).join(" · ");
+  if (added && report.length) loadState.textContent = [nf(added) + " added", without && nf(without) + (without === 1 ? " row" : " rows") + " without an image",
+    bad && nf(bad) + " could not be read"].filter(Boolean).join(" · ");
 }
 
 /* ── CSV route: metadata for the images, the images themselves, or both ── */
@@ -1060,12 +1138,13 @@ async function useTable(t, name){
     return;
   }
   // Only a table: a plain tile for each row, until the images are added.
+  const bare = Meta.cut(t), chosen = await chooseImages(bare.rows.length, MAX_IMAGES, false, "rows");
+  if (!chosen){ loadCancelled(); return; }
   dropTiles();
-  const bare = Meta.cut(t);
   Meta.setTable(bare);
-  startReading(Math.min(MAX_IMAGES, bare.rows.length));
-  const made = await inParallel(bare.rows.slice(0, MAX_IMAGES), 24, async function(row, i){ return land(tileFor(row, i, bare)); });
-  finishReading(made, bare.rows.length > MAX_IMAGES ? [nf(bare.rows.length - MAX_IMAGES) + " rows beyond the limit of " + nf(MAX_IMAGES)] : [], name);
+  startReading(chosen.length);
+  const made = await inParallel(chosen, 24, async function(i){ return land(tileFor(bare.rows[i], i, bare)); });
+  finishReading(made, [], name);
 }
 
 let tileThumb = null;
@@ -1083,6 +1162,7 @@ function dropTiles(){
   if (!items.some(function(it){ return it.tile; })) return;
   stopLayout(); Meta.off(); clearMoves();
   items.length = 0; sources.length = 0; drops = []; arrived = []; settled = null;
+  if (samples.length && / rows$/.test(samples[0])) samples.shift();   // the sample of the plain tiles
 }
 
 
@@ -1152,6 +1232,8 @@ function afterItemsChanged(){
   document.getElementById("iconJson").hidden = !jsonOnly;
   document.getElementById("iconFolder").hidden = jsonOnly;
   document.getElementById("loadedCount").textContent = Meta.tiles() ? nf(items.length) + " rows" : nf(items.length) + " of " + nf(MAX_IMAGES) + " images";
+  const note = document.getElementById("sampleNote");
+  note.hidden = !samples.length; note.textContent = samples.join(" · ");
   document.getElementById("sourcePicker").hidden = own > 0 && !Meta.tiles();
   document.getElementById("addMore").hidden = own === 0 || Meta.tiles();
   if (items.length) emptyEl.textContent = "Press Run to arrange them.";
@@ -2831,7 +2913,7 @@ function clearCanvas(){
   Meta.off(); Meta.reset();
   items.forEach(function(it){ URL.revokeObjectURL(it.url); if (it.fullUrl) URL.revokeObjectURL(it.fullUrl); });
   sharp.clear();
-  items.length = 0; drops = []; arrived = []; settled = null; scattered = false; sources.length = 0; layoutCache = {}; legendEl.textContent = "";
+  items.length = 0; drops = []; arrived = []; settled = null; scattered = false; sources.length = 0; samples.length = 0; layoutCache = {}; legendEl.textContent = "";
   loadedIds.clear();
   selectedId = null;
   renderPicker();

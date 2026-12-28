@@ -81,6 +81,10 @@ The recommended supported capacity is **3,000 images per collection/canvas**:
 - **Metadata:** up to 3,000 images. Images with several tags are shown more than once and count once.
 - **Lab uploads:** a folder, a JSON file with the images as data URLs (opens faster),
   a CSV, or single images, up to 3,000 in all.
+- **Larger collections:** the Lab asks whether to use the **first 3,000** images or a
+  **random 3,000**. "First" follows the order of the JSON or CSV file, or the file names
+  of a folder. "Random" is a sample from the whole collection, and the same collection
+  always gives the same sample. The choice is shown under the collection's name.
 
 The JSON file can be made with [ImgNetMaker](https://jannajoceli.github.io/imgnetmaker/)
 from a folder or a CSV of image links. Any list of records in which one field

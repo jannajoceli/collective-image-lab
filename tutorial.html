@@ -426,6 +426,11 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           which were an accident of one run. Hue is deterministic. Images stay where t-SNE
           puts them, so thumbnails overlap where a cluster is dense. That overlap is part of the
           reading: it shows how alike the images are.</p>
+        <p>Similar images are pulled together a little more strongly than in standard t-SNE, so
+          that groups are easier to see. The gaps between groups therefore look larger than the
+          differences between the images are. Read a group as an invitation to look closer: open
+          its images, and run the arrangement again. Arrangements made with version 2.0.0 or
+          earlier used other settings and are not directly comparable.</p>
         <p>The first time <strong>Content</strong> runs in a session it downloads the model
           (a few megabytes) and reads every image through it, so it takes noticeably longer than
           later runs: a few minutes for a very large collection on a modest laptop. The status box

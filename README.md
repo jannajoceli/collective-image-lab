@@ -29,6 +29,13 @@ This DOI covers all versions and opens the latest one. Each version also has its
 
 GitHub's **Cite this repository** button (from `CITATION.cff`) gives the reference in other formats.
 
+## Changes since 2.0.0
+
+- **Clearer groups in Similarity and Content.** With the earlier settings, a varied collection of a few hundred images filled an even disc. The new settings are described under [Similarity](#similarity--t-sne). Arrangements made with version 2.0.0 or earlier are not directly comparable with new ones.
+- **Repeated images** are compared once, and the canvas shows how many images are unique.
+- **The Lab stays on Similarity** when a file brings metadata. Choose Metadata when you want it.
+- **More than 3,000 images:** choose the first 3,000 or a random 3,000.
+
 ## What's new in 2.0.0
 
 - **Metadata arrangement:** choose a column for X and one for Y, and every image moves to its place. Leave one side empty for a bee swarm.
@@ -133,6 +140,10 @@ In the Collective Image Lab, images are shown at their t-SNE positions, so thumb
 
 **Supported capacity:** up to **3,000 images**. The layout runs in the background of the page. Attraction uses each image's nearest neighbours, as in van der Maaten (2014); repulsion is computed exactly over all pairs.
 
+**Settings, for Similarity and Content:** perplexity 8 (22 up to version 2.0.0), 700 iterations, early exaggeration 12 for the first 200. After that the attraction stays slightly stronger than in standard t-SNE, by a factor of 1.5 for Similarity and 1.8 for Content (1 is standard; see Böhm, Berens & Kobak, 2022). This makes groups more compact. It also makes the gaps between them look larger than the differences between the images are, so read a gap as a prompt to look closer, not as a measurement. Content vectors are scaled to the same length first, so they are compared by direction (cosine distance).
+
+**What this changes:** in a test with 700 YouTube thumbnails, we counted how many of each image's 10 closest matches in the original features were also among its 10 closest on the canvas. Content went from 34% to 37%, Similarity from 25% to 23%. Most close matches are therefore not next to each other in any single map: run the arrangement again, and open the images, before drawing a conclusion.
+
 **Repeated images:** Similarity and Content compare each unique image once and put its copies in the same position, on top of each other. Otherwise the nearest neighbours of an image would mostly be its own copies. The canvas then shows a note such as "3,000 images, 727 unique".
 
 ### Content · MobileNet embeddings
@@ -213,6 +224,7 @@ The arrangements should be understood as different ways of *making a collection 
 
 * van der Maaten, L. & Hinton, G. (2008). *Visualizing Data using t-SNE*. **Journal of Machine Learning Research, 9**, 2579–2605.
 * van der Maaten, L. (2014). *Accelerating t-SNE using Tree-Based Algorithms*. **Journal of Machine Learning Research, 15**, 3221–3245.
+* Böhm, J.N., Berens, P. & Kobak, D. (2022). *Attraction-Repulsion Spectrum in Neighbor Embeddings*. **Journal of Machine Learning Research, 23**(95), 1–32.
 * Wattenberg, M., Viégas, F. & Johnson, I. (2016). *How to Use t-SNE Effectively*. **Distill, 1**(10). DOI: 10.23915/distill.00002.
 * Sandler, M., Howard, A., Zhu, M., Zhmoginov, A. & Chen, L.-C. (2018). *MobileNetV2: Inverted Residuals and Linear Bottlenecks*. **CVPR 2018**, 4510–4520.
 * Howard, A.G. et al. (2017). *MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications*. arXiv:1704.04861.

@@ -874,9 +874,9 @@ function finishReading(made, report, label, title){
   if (added.length && report.length)
     loadState.textContent = nf(added.length) + " added · " + nf(report.length) + " skipped";
   showLoadReport(report, title);
-  const first = !Meta.has();
   afterItemsChanged();
-  if (first && Meta.has()) setMode("metadata");
+  // The chosen arrangement stays as it is. Rows without images only have metadata.
+  if (items.some(function(it){ return it.tile; })) setMode("metadata");
   if (added.length) sayRun();
 }
 
@@ -1134,7 +1134,7 @@ async function useTable(t, name){
     const n = Meta.setTable(t);
     afterItemsChanged();
     loadState.textContent = n ? "" : "The rows in " + name + " do not match these images.";
-    if (n){ if (metaOn) Meta.run(); else { setMode("metadata"); sayRun(); } }
+    if (n){ if (metaOn) Meta.run(); else sayRun(); }
     return;
   }
   // Only a table: a plain tile for each row, until the images are added.
@@ -1869,13 +1869,19 @@ function features(canvas){
  * Runs in a background worker, so the page stays responsive. The attraction
  * between images uses each image's nearest neighbours (three times the
  * perplexity), as in van der Maaten (2014); the repulsion is exact, over all
- * pairs. Up to 67 images this is the same as comparing every pair.
+ * pairs.
+ * The perplexity is 8, so each image looks for its few closest neighbours, and
+ * the attraction stays a little stronger than the repulsion until the end
+ * ("pull": 1.5 for Similarity, 1.8 for Content; 1 is plain t-SNE). With plain
+ * t-SNE a few hundred images fill an even disc, which hides the groups. See
+ * Böhm, Berens & Kobak (2022) on this exaggeration.
+ * The step size follows the number of images, so none is thrown far out.
  * tsnePrepare and tsneStep must not use anything outside themselves: they are
  * copied into the worker as text. The positions are shown as computed; images
  * may overlap, because pushing them apart would dissolve the clusters.      */
 function tsnePrepare(X, perpWanted){
   const n = X.length, dim = X[0].length;
-  const perp = Math.max(2, Math.min(perpWanted || 22, Math.floor((n-1)/3)));
+  const perp = Math.max(2, Math.min(perpWanted || 8, Math.floor((n-1)/3)));
   const K = Math.min(n-1, Math.ceil(perp*3));
 
   const F = new Float32Array(n*dim);
@@ -1952,10 +1958,10 @@ function tsnePrepare(X, perpWanted){
 }
 
 
-function tsneStep(S, iter){
-  const GAIN_MAX = 8, STEP_MAX = 25;
+function tsneStep(S, iter, pull){
+  const GAIN_MAX = 4, STEP_MAX = 25;
   const n = S.n, x = S.x, y = S.y, gx = S.gx, gy = S.gy;
-  const ex = iter < 100 ? 4 : 1, mom = iter < 250 ? 0.5 : 0.8, lr = Math.max(200, n/6);
+  const ex = iter < 200 ? 12 : pull, mom = iter < 200 ? 0.5 : 0.8, lr = Math.max(20, n/40);
   gx.fill(0); gy.fill(0);
 
   let Z = 0;
@@ -2006,7 +2012,7 @@ function layoutWorker(event){
   const S = tsnePrepare(m.vectors);
   let last = 0;
   for (let i = 0; i < TOTAL; i++){
-    tsneStep(S, i);
+    tsneStep(S, i, m.pull);
     const now = Date.now();
     if (now - last > 120){
       last = now;
@@ -2159,6 +2165,16 @@ function rowsFromOrder(order){
 }
 
 
+// What an image shows is in the direction of its content vector; the length says
+// more about contrast and detail. Same length for all: distances become cosine.
+function byDirection(v){
+  let s = 0;
+  for (let k = 0; k < v.length; k++) s += v[k]*v[k];
+  s = Math.sqrt(s) || 1;
+  return v.map(function(a){ return a/s; });
+}
+
+
 // Repeated images are compared once, and every copy gets the same position.
 // Otherwise the nearest neighbours of an image would mostly be its own copies,
 // and the clusters would dissolve. Copies have exactly the same pixel values.
@@ -2196,7 +2212,7 @@ async function runFeatureLayout(job, featureVectors, label, at){
   const n = featureVectors.length;
   tileSize = scatterTile(n);
   if (n < 4) return rowsFromOrder(items.map(function(_, i){ return i; }));
-  const task = { vectors:featureVectors, total:n > 1500 ? 600 : 500 };
+  const task = { vectors:featureVectors, total:700, pull:label === "similarity" ? 1.5 : 1.8 };
   say("Comparing images…");
 
   return await new Promise(function(resolve, reject){
@@ -2282,7 +2298,7 @@ async function buildLayout(which){
       return;
     }
     if (job.cancelled) return;
-    const layout = await layoutOrNull(job, distinct.first.map(it => it.contentFeat), "content similarity", distinct.at);
+    const layout = await layoutOrNull(job, distinct.first.map(it => byDirection(it.contentFeat)), "content similarity", distinct.at);
     if (!layout) return;
     job.finished = true;
     layoutCache.content = layout;

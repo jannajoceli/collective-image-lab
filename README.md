@@ -133,6 +133,8 @@ In the Collective Image Lab, images are shown at their t-SNE positions, so thumb
 
 **Supported capacity:** up to **3,000 images**. The layout runs in the background of the page. Attraction uses each image's nearest neighbours, as in van der Maaten (2014); repulsion is computed exactly over all pairs.
 
+**Repeated images:** Similarity and Content compare each unique image once and put its copies in the same position, on top of each other. Otherwise the nearest neighbours of an image would mostly be its own copies. The canvas then shows a note such as "3,000 images, 727 unique".
+
 ### Content · MobileNet embeddings
 
 **Content** also uses t-SNE, but changes what goes into it. Where **Similarity** describes each image purely by colour — a 12×12 grid of pixel values plus a hue histogram — **Content** instead passes each thumbnail through **MobileNet**, a small convolutional neural network pretrained to recognise a broad vocabulary of everyday objects and scenes. Rather than reading MobileNet's final classification (its best guess at "cat" or "flower"), the Lab takes the layer just before that decision: a roughly 1,000-dimension description of what the network noticed in the image. That description, not a colour histogram, is what t-SNE then maps into two dimensions.

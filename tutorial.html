@@ -418,6 +418,9 @@ a:focus-visible,.card:focus-visible{outline:2px solid var(--violet);outline-offs
           makes the difference between the two notions of &ldquo;alike&rdquo; concrete.</p>
 
         <h3>What to expect from each run</h3>
+        <p>If the same image appears several times, Similarity and Content compare it once and put
+          its copies in the same position, on top of each other. The canvas then shows a note such
+          as &ldquo;3,000 images, 727 unique&rdquo;.</p>
         <p>Similarity and Content are stochastic: <strong>they will not come out identical
           twice</strong>, and re-running is a legitimate way to see which groupings are stable and
           which were an accident of one run. Hue is deterministic. Images stay where t-SNE

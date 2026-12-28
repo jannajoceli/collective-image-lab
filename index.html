@@ -2159,6 +2159,21 @@ function rowsFromOrder(order){
 }
 
 
+// Repeated images are compared once, and every copy gets the same position.
+// Otherwise the nearest neighbours of an image would mostly be its own copies,
+// and the clusters would dissolve. Copies have exactly the same pixel values.
+function distinctImages(list){
+  const seen = new Map(), first = [];
+  const at = list.map(function(it){
+    const key = it.w + "x" + it.h + ":" + Array.from(it.feat).join();
+    let k = seen.get(key);
+    if (k === undefined){ k = first.length; seen.set(key, k); first.push(it); }
+    return k;
+  });
+  return { first:first, at:at };
+}
+
+
 function scatterTile(n){
   return Math.max(46, Math.min(150, WORLD/Math.sqrt(Math.max(n,1))/1.7));
 }
@@ -2177,9 +2192,9 @@ const LEGEND = {
 // just hand this a feature vector per image and a label for the progress
 // text. Returns null (without setting layoutCache) if the job was
 // cancelled partway — e.g. by starting another run before this one finished.
-async function runFeatureLayout(job, featureVectors, label){
-  tileSize = scatterTile(items.length);
-  const n = items.length;
+async function runFeatureLayout(job, featureVectors, label, at){
+  const n = featureVectors.length;
+  tileSize = scatterTile(n);
   if (n < 4) return rowsFromOrder(items.map(function(_, i){ return i; }));
   const task = { vectors:featureVectors, total:n > 1500 ? 600 : 500 };
   say("Comparing images…");
@@ -2195,7 +2210,8 @@ async function runFeatureLayout(job, featureVectors, label){
     worker.onerror = function(e){ end(); reject(new Error(e.message || "layout failed")); };
     worker.onmessage = function(e){
       const m = e.data;
-      const layout = normalise(Array.from(m.x, function(x, i){ return [x, m.y[i]]; }));
+      const spots = normalise(Array.from(m.x, function(x, i){ return [x, m.y[i]]; }));
+      const layout = at.map(function(k){ return spots[k]; });
       if (m.done){ end(); resolve(layout); return; }
       say("Computing " + label + "… " + Math.round(m.progress*100) + "%");
       applyLayout(layout);
@@ -2213,8 +2229,8 @@ function stopLayout(){
 }
 
 
-async function layoutOrNull(job, vectors, label){
-  try { return await runFeatureLayout(job, vectors, label); }
+async function layoutOrNull(job, vectors, label, at){
+  try { return await runFeatureLayout(job, vectors, label, at); }
   catch (err){
     console.warn(err);
     say("This arrangement could not be computed in your browser. Try Hue, or fewer images.");
@@ -2240,6 +2256,7 @@ async function buildLayout(which){
     return;
   }
   if (which === "hue" || which === "light" || which === "name") stopLayout();
+  const distinct = which === "similarity" || which === "content" ? distinctImages(items) : null;
   if (which === "hue"){
     layoutCache.hue = rowsFromOrder(items.map((_,i)=>i)
       .sort((a,b) => items[a].hue - items[b].hue || items[a].lum - items[b].lum));
@@ -2255,7 +2272,7 @@ async function buildLayout(which){
     say("Loading content model…");
     await new Promise(r => requestAnimationFrame(r));
     try {
-      await ensureContentEmbeddings(items, function(done, total, left){
+      await ensureContentEmbeddings(distinct.first, function(done, total, left){
         say("Reading image content… " + nf(done) + " of " + nf(total) +
           (left > 5 && done >= 48 ? " · about " + (left > 90 ? Math.round(left/60) + " min" : Math.ceil(left/5)*5 + " s") + " left" : ""));
       }, job);
@@ -2265,21 +2282,22 @@ async function buildLayout(which){
       return;
     }
     if (job.cancelled) return;
-    const layout = await layoutOrNull(job, items.map(it => it.contentFeat), "content similarity");
+    const layout = await layoutOrNull(job, distinct.first.map(it => it.contentFeat), "content similarity", distinct.at);
     if (!layout) return;
     job.finished = true;
     layoutCache.content = layout;
   } else {
     stopLayout();
     const job = tsneJob = { cancelled:false };
-    const layout = await layoutOrNull(job, items.map(it => it.feat), "similarity");
+    const layout = await layoutOrNull(job, distinct.first.map(it => it.feat), "similarity", distinct.at);
     if (!layout) return;
     job.finished = true;
     layoutCache.similarity = layout;
   }
   say("");
   applyLayout(layoutCache[which]);
-  legendEl.textContent = LEGEND[which] || "";
+  const copies = distinct && distinct.first.length < items.length;
+  legendEl.textContent = (copies ? nf(items.length) + " images, " + nf(distinct.first.length) + " unique · " : "") + (LEGEND[which] || "");
   emptyEl.classList.add("hide");
   document.getElementById("canvasTools").hidden = false;
   document.getElementById("stepShare").classList.remove("off");
